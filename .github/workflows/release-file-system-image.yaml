@@ -3,13 +3,13 @@
 on:
   release:
     # Must republish release to update assets
-    types: [ published ]
+    types: [published]
 
 name: Build and deploy wasm R package image
 
 jobs:
   release-file-system-image:
-    uses: r-wasm/actions/.github/workflows/release-file-system-image.yml@v2
+    uses: r-wasm/actions/.github/workflows/release-file-system-image.yml@v3
     permissions:
       # For publishing artifact files to the release
       contents: write
