@@ -6,7 +6,7 @@
 #' individually - never in combination with another collection - and re-scored:
 #'
 #' * **Single-select** collections (the default) are modified by replacing the
-#'   current level with each other level in turn (`comparison = "alone"`).
+#'   current level with each other level in turn (`comparison = "replaced"`).
 #' * **Multiple-select** collections (those named in `multiple_select`) are
 #'   modified by adding each not-yet-selected level (`comparison = "added_in"`)
 #'   and, when two or more levels are already selected, by removing each selected
@@ -14,14 +14,14 @@
 #'
 #' An absence level (see [collection]) can never be paired with another level, so
 #' for a multiple-select collection any addition that would pair with the absence
-#' level is instead recorded as an `"alone"` swap (the candidate level on its
+#' level is instead recorded as a `"replaced"` swap (the candidate level on its
 #' own) rather than an `"added_in"`.
 #'
 #' @param x A [conjoint_df] of individual-level utilities.
+#' @param product The [product] to analyse.
 #' @param multiple_select A character vector of collection names that may hold
 #'   more than one level at once. Collections not listed here are treated as
-#'   single-select.
-#' @param product The [product] to analyse.
+#'   single-select. Defaults to none.
 #' @param combine_fn How to combine multiple selected levels within a collection.
 #'   Passed through to [run_scenario()]. Either a single function applied to
 #'   every collection (the default, [pmax()]), or a named list mapping collection
@@ -31,7 +31,7 @@
 #'
 #' @return A tibble with one row per modification and the columns:
 #'   `Feature` (collection name), `Level` (the level added, removed, or
-#'   substituted), `comparison` (`"added_in"`, `"taken_out"`, or `"alone"`),
+#'   substituted), `comparison` (`"added_in"`, `"taken_out"`, or `"replaced"`),
 #'   `preference_share` (share of the modified product), `baseline` (share of
 #'   the unchanged product), `delta` (`preference_share - baseline`), and
 #'   `product_name`.
@@ -42,12 +42,15 @@
 #'   c("Northwind", "$299", "20 hours", "256 GB", "Black"),
 #'   name = "Flagship"
 #' )
-#' sensitivity_analysis(cjt, multiple_select = "Brand", product = flagship)
+#' sensitivity_analysis(cjt, flagship)
+#'
+#' # Treat Brand as multiple-select.
+#' sensitivity_analysis(cjt, flagship, multiple_select = "Brand")
 #' @export
 sensitivity_analysis <- function(
   x,
-  multiple_select,
   product,
+  multiple_select = character(),
   combine_fn = pmax,
   scaling_factor = 1
 ) {
@@ -73,7 +76,7 @@ sensitivity_analysis <- function(
 
   # Build one row per single-level modification, carrying the modified selection
   # vector so we can re-score it below.
-  grid <- perturbation_grid(product, collections, multiple_select)
+  grid <- modification_grid(product, collections, multiple_select)
 
   # A product with no valid modification (e.g. a single-level, single-select
   # attribute) still returns the correct empty-shaped tibble.

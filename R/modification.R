@@ -1,8 +1,8 @@
-# Every single-level perturbation of `product`, one row per candidate, across
+# Every single-level modification of `product`, one row per candidate, across
 # all `collections` except those named in `exclude`. The modified selection
 # vector is stored in the `new_levels` list column.
 #' @keywords internal
-perturbation_grid <- function(
+modification_grid <- function(
   product,
   collections,
   multiple_select,
@@ -10,7 +10,7 @@ perturbation_grid <- function(
 ) {
   collections <- purrr::discard(collections, \(cl) cl@name %in% exclude)
   grid <- purrr::map(collections, function(cl) {
-    perturb_collection(
+    modify_collection(
       cl,
       current = product@selections[[cl@name]],
       multiple_select = multiple_select
@@ -19,11 +19,11 @@ perturbation_grid <- function(
   dplyr::bind_rows(grid)
 }
 
-# Enumerate the single-level perturbations for one collection, returning a tibble
+# Enumerate the single-level modifications for one collection, returning a tibble
 # of candidate rows with the modified selection vector stored in `new_levels`.
 #' @keywords internal
 #' @importFrom rlang .data .env
-perturb_collection <- function(cl, current, multiple_select) {
+modify_collection <- function(cl, current, multiple_select) {
   name <- cl@name
   levels <- collection_levels(cl)
   absence <- collection_absence(cl)
@@ -32,7 +32,7 @@ perturb_collection <- function(cl, current, multiple_select) {
     add <- setdiff(levels, current)
     # Adding a level normally keeps the existing selection. But an absence level
     # can never be paired with another level, so any addition that would pair
-    # with the absence level is recorded as an "alone" swap (the candidate on its
+    # with the absence level is recorded as a "replaced" swap (the candidate on its
     # own) instead of an "added_in".
     added <- if (length(add) > 0) {
       dplyr::bind_rows(purrr::map(add, function(lv) {
@@ -43,7 +43,7 @@ perturb_collection <- function(cl, current, multiple_select) {
         tibble::tibble(
           Feature = name,
           Level = lv,
-          comparison = if (pairs_absence) "alone" else "added_in",
+          comparison = if (pairs_absence) "replaced" else "added_in",
           new_levels = if (pairs_absence) list(lv) else list(candidate)
         )
       }))
@@ -68,7 +68,7 @@ perturb_collection <- function(cl, current, multiple_select) {
     tibble::tibble(
       Feature = name,
       Level = other,
-      comparison = "alone",
+      comparison = "replaced",
       new_levels = purrr::map(other, \(lv) lv)
     )
   }

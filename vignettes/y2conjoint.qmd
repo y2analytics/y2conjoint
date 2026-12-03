@@ -34,7 +34,8 @@ library(ggplot2)
 of a choice-based [conjoint study](https://online.hbs.edu/blog/post/what-is-conjoint-analysis). This article walks through a full example
 using a simulated **cell-phone** study: loading raw utilities, describing the
 attributes, defining products, estimating preference shares (overall and by
-subgroup), and tweaking a design with a sensitivity analysis.
+subgroup), and tweaking a design with a sensitivity analysis and
+willingness to pay.
 
 The phones in this study vary on five attributes — **Brand**, **Price**,
 **Battery life**, **Storage**, and **Color** — and the goal is to understand how
@@ -410,7 +411,7 @@ discontinue the mainstream product:
 
 ```{r}
 #| label: multi-set
-refresh <- competitive_set(
+deprecate_mainstream <- competitive_set(
   product(
     cjt,
     c("Cascade", "$199", "30 hours", "512 GB", "Blue"),
@@ -421,7 +422,7 @@ refresh <- competitive_set(
     c("Meridian", "$299", "30 hours", "512 GB", "Black"),
     name = "Premium"
   ),
-  name = "Refresh"
+  name = "deprecate_mainstream"
 )
 
 comparison <- run_scenario(cjt, list(launch_market, deprecate_mainstream))
@@ -458,13 +459,13 @@ move share the most?". `sensitivity_analysis()` modifies a product one level at 
 time and reports how each change shifts preference share against a baseline.
 
 For a single-select attribute it swaps the chosen level for each alternative
-(`alone`); for an attribute you mark as multiple-select it instead adds
+(`replaced`); for an attribute you mark as multiple-select it instead adds
 (`added_in`) or removes (`taken_out`) a level. Here we treat `Brand` as
 multiple-select — modelling co-branding — and everything else as single-select:
 
 ```{r}
 #| label: sensitivity
-sens <- sensitivity_analysis(cjt, multiple_select = "Brand", product = flagship)
+sens <- sensitivity_analysis(cjt, flagship, multiple_select = "Brand")
 sens
 ```
 
@@ -493,62 +494,51 @@ price, battery, or storage decisions matter most for this phone's share.
 
 ## Willingness to pay
 
-Share changes are hard to compare with price. `willingness_to_pay()` translates
-them into dollars: it scores the flagship against NONE, scores a changed version
-(A') against NONE while varying its price, and finds the price at which A'
-holds the same share. The difference from the flagship's price is the premium
-respondents would pay for the change, or the discount it needs if the change
-hurts.
+Share changes are hard to compare with price. `wtp()` translates them into
+dollars: it scores the flagship against NONE, scores a changed version (A')
+against NONE while varying its price, and finds the price at which A' holds the
+same share. The difference from the flagship's price is the premium respondents
+would pay for the change, or the discount it needs if the change hurts.
 
-By default every single-level change is tested, and the exact price is
-solved by interpolating each respondent's price utility between the tested
-price levels. Rows outside the tested prices are marked `extrapolated`. The
-flagship already carries the best specs, so most changes here are downgrades and
-the result is the discount that would keep its share unchanged.
+`wtp()` tests the same single-level changes as `sensitivity_analysis()` (skipping
+price itself), so its output has the same `Feature`, `Level`, and `comparison`
+columns and accepts the same `multiple_select`. The exact price is solved by
+interpolating each respondent's price utility between the tested price levels,
+and rows outside the tested prices are marked `extrapolated`. The flagship
+already carries the best specs, so most changes here are downgrades and `wtp` is
+the discount that would keep its share unchanged.
 
 ```{r}
 #| label: wtp
-wtp <- willingness_to_pay(cjt, flagship)
-wtp
+pay <- wtp(cjt, flagship, multiple_select = "Brand")
+pay
 ```
 
-Pass `alternatives` to test specific upgrades instead, as a vector of levels, a
-`product`, or a named list of either. Use `match = "closest"` or
-`match = "closest_without_going_over"` to stay on the tested price levels.
+Use `match = "closest"` or `match = "closest_without_going_over"` to stay on the
+tested price levels instead of solving for an exact price.
+
+To price a specific change, such as one made of several levels, use
+`wtp_between()` to compare two products. Whatever price the second product
+carries is ignored, since it is solved for. Here, the discount a trimmed-down
+phone needs to hold the flagship's share:
 
 ```{r}
-#| label: wtp-alternatives
-willingness_to_pay(
+#| label: wtp-between
+trimmed <- product(
   cjt,
-  flagship,
-  alternatives = list(
-    Rebrand = "Northwind",
-    "Trim specs" = c("20 hours", "256 GB"),
-    Both = c("Northwind", "20 hours", "256 GB")
-  )
+  c("Meridian", "$399", "20 hours", "256 GB", "Black"),
+  name = "Trimmed"
 )
+wtp_between(cjt, flagship, trimmed)
 ```
 
-Set `individual = TRUE` to get each respondent's own willingness to pay, one row
-per respondent and alternative. Individual values are noisy, so summarise them
-with medians. Respondents whose price utility rises with price somewhere (a
-reversal) are pooled to a non-increasing curve first, which keeps the match
-well defined; `price_reversal` flags them and `monotone_price = FALSE` turns the
-pooling off.
+Both functions read each price level's number from its name with
+`price_to_numeric()`, which you can also use directly on a vector of labels:
 
 ```{r}
-#| label: wtp-individual
-#| warning: false
-wtp_individual <- willingness_to_pay(
-  cjt,
-  flagship,
-  individual = TRUE,
-  id = "respondent_id"
-)
-wtp_individual |>
-  summarise(
-    .by = alternative,
-    median_wtp = median(willingness_to_pay, na.rm = TRUE),
-    unmatched = sum(is.na(willingness_to_pay))
-  )
+#| label: price-to-numeric
+price_to_numeric(c("$199", "$1,299", "$999.50"))
 ```
+
+Because shares are averaged over respondents, `wtp()` and `wtp_between()` need at
+least 10 respondents and warn below 30.

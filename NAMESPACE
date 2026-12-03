@@ -21,12 +21,14 @@ export(conjoint_df)
 export(get_collections)
 export(is_ordered)
 export(ordered_collection)
+export(price_to_numeric)
 export(product)
 export(product_output_names)
 export(protected_cols)
 export(run_scenario)
 export(sensitivity_analysis)
-export(willingness_to_pay)
+export(wtp)
+export(wtp_between)
 importFrom(dplyr,
   dplyr_col_modify,
   dplyr_reconstruct
