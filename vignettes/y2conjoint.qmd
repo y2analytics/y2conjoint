@@ -478,7 +478,7 @@ to the flagship baseline, bars to the left cost share.
 #| fig-width: 7
 #| fig-height: 4
 sens |>
-  mutate(change = paste0(Feature, ": ", Level, " (", comparison, ")")) |>
+  mutate(change = paste0(feature, ": ", level, " (", comparison, ")")) |>
   ggplot(aes(delta, reorder(change, delta))) +
   geom_col() +
   geom_vline(xintercept = 0, linewidth = 0.3) +
@@ -501,7 +501,7 @@ same share. The difference from the flagship's price is the premium respondents
 would pay for the change, or the discount it needs if the change hurts.
 
 `wtp()` tests the same single-level changes as `sensitivity_analysis()` (skipping
-price itself), so its output has the same `Feature`, `Level`, and `comparison`
+price itself), so its output has the same `feature`, `level`, and `comparison`
 columns and accepts the same `multiple_select`. The exact price is solved by
 interpolating each respondent's price utility between the tested price levels,
 and rows outside the tested prices are marked `extrapolated`. The flagship

@@ -53,7 +53,7 @@
 #'   `"closest"`, or `"closest_without_going_over"`. See Matching.
 #'
 #' @return A tibble with one row per change and the columns:
-#'   `Feature` (collection name), `Level` (the level added, removed, or
+#'   `feature` (collection name), `level` (the level added, removed, or
 #'   substituted), `comparison` (`"added_in"`, `"taken_out"`, or `"replaced"`),
 #'   `reference_price` (A's price), `matched_price` (the price at which A'
 #'   matches A), `wtp` (`matched_price - reference_price`), `reference_share`
@@ -102,7 +102,7 @@ wtp <- function(
       "i" = "It has no single-level changes outside {.field {price}}."
     ))
   }
-  alternatives <- purrr::map2(grid$Feature, grid$new_levels, function(f, lv) {
+  alternatives <- purrr::map2(grid$feature, grid$new_levels, function(f, lv) {
     set_selection(product, f, lv)
   })
 
@@ -118,14 +118,14 @@ wtp <- function(
     scaling_factor
   )
   result <- dplyr::bind_cols(
-    grid[c("Feature", "Level", "comparison")],
+    grid[c("feature", "level", "comparison")],
     matches,
     tibble::tibble(product_name = product_display_name(product))
   )
   labels <- paste0(
-    result$Feature,
+    result$feature,
     ": ",
-    result$Level,
+    result$level,
     " (",
     result$comparison,
     ")"

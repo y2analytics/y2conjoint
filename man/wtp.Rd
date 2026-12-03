@@ -45,7 +45,7 @@ softmax. Passed through to \code{\link[=run_scenario]{run_scenario()}}. Defaults
 }
 \value{
 A tibble with one row per change and the columns:
-\code{Feature} (collection name), \code{Level} (the level added, removed, or
+\code{feature} (collection name), \code{level} (the level added, removed, or
 substituted), \code{comparison} (\code{"added_in"}, \code{"taken_out"}, or \code{"replaced"}),
 \code{reference_price} (A's price), \code{matched_price} (the price at which A'
 matches A), \code{wtp} (\code{matched_price - reference_price}), \code{reference_share}

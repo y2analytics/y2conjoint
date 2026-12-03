@@ -41,8 +41,8 @@ modify_collection <- function(cl, current, multiple_select) {
           absence %in% candidate &&
           length(candidate) > 1
         tibble::tibble(
-          Feature = name,
-          Level = lv,
+          feature = name,
+          level = lv,
           comparison = if (pairs_absence) "replaced" else "added_in",
           new_levels = if (pairs_absence) list(lv) else list(candidate)
         )
@@ -54,8 +54,8 @@ modify_collection <- function(cl, current, multiple_select) {
     # single-level collection would otherwise be emptied entirely.
     taken <- if (length(current) >= 2) {
       tibble::tibble(
-        Feature = name,
-        Level = current,
+        feature = name,
+        level = current,
         comparison = "taken_out",
         new_levels = purrr::map(current, \(lv) setdiff(current, lv))
       )
@@ -66,8 +66,8 @@ modify_collection <- function(cl, current, multiple_select) {
   } else {
     other <- setdiff(levels, current)
     tibble::tibble(
-      Feature = name,
-      Level = other,
+      feature = name,
+      level = other,
       comparison = "replaced",
       new_levels = purrr::map(other, \(lv) lv)
     )
