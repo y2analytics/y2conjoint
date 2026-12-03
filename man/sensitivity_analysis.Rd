@@ -6,8 +6,8 @@
 \usage{
 sensitivity_analysis(
   x,
-  multiple_select,
   product,
+  multiple_select = character(),
   combine_fn = pmax,
   scaling_factor = 1
 )
@@ -15,11 +15,11 @@ sensitivity_analysis(
 \arguments{
 \item{x}{A \link{conjoint_df} of individual-level utilities.}
 
+\item{product}{The \link{product} to analyse.}
+
 \item{multiple_select}{A character vector of collection names that may hold
 more than one level at once. Collections not listed here are treated as
-single-select.}
-
-\item{product}{The \link{product} to analyse.}
+single-select. Defaults to none.}
 
 \item{combine_fn}{How to combine multiple selected levels within a collection.
 Passed through to \code{\link[=run_scenario]{run_scenario()}}. Either a single function applied to
@@ -32,7 +32,7 @@ softmax. Passed through to \code{\link[=run_scenario]{run_scenario()}}. Defaults
 \value{
 A tibble with one row per modification and the columns:
 \code{Feature} (collection name), \code{Level} (the level added, removed, or
-substituted), \code{comparison} (\code{"added_in"}, \code{"taken_out"}, or \code{"alone"}),
+substituted), \code{comparison} (\code{"added_in"}, \code{"taken_out"}, or \code{"replaced"}),
 \code{preference_share} (share of the modified product), \code{baseline} (share of
 the unchanged product), \code{delta} (\code{preference_share - baseline}), and
 \code{product_name}.
@@ -46,7 +46,7 @@ individually - never in combination with another collection - and re-scored:
 \details{
 \itemize{
 \item \strong{Single-select} collections (the default) are modified by replacing the
-current level with each other level in turn (\code{comparison = "alone"}).
+current level with each other level in turn (\code{comparison = "replaced"}).
 \item \strong{Multiple-select} collections (those named in \code{multiple_select}) are
 modified by adding each not-yet-selected level (\code{comparison = "added_in"})
 and, when two or more levels are already selected, by removing each selected
@@ -55,7 +55,7 @@ level (\code{comparison = "taken_out"}).
 
 An absence level (see \link{collection}) can never be paired with another level, so
 for a multiple-select collection any addition that would pair with the absence
-level is instead recorded as an \code{"alone"} swap (the candidate level on its
+level is instead recorded as a \code{"replaced"} swap (the candidate level on its
 own) rather than an \code{"added_in"}.
 }
 \examples{
@@ -65,5 +65,8 @@ flagship <- product(
   c("Northwind", "$299", "20 hours", "256 GB", "Black"),
   name = "Flagship"
 )
-sensitivity_analysis(cjt, multiple_select = "Brand", product = flagship)
+sensitivity_analysis(cjt, flagship)
+
+# Treat Brand as multiple-select.
+sensitivity_analysis(cjt, flagship, multiple_select = "Brand")
 }
