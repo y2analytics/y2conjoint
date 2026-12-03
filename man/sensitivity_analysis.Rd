@@ -31,7 +31,7 @@ softmax. Passed through to \code{\link[=run_scenario]{run_scenario()}}. Defaults
 }
 \value{
 A tibble with one row per modification and the columns:
-\code{Feature} (collection name), \code{Level} (the level added, removed, or
+\code{feature} (collection name), \code{level} (the level added, removed, or
 substituted), \code{comparison} (\code{"added_in"}, \code{"taken_out"}, or \code{"replaced"}),
 \code{preference_share} (share of the modified product), \code{baseline} (share of
 the unchanged product), \code{delta} (\code{preference_share - baseline}), and

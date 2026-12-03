@@ -30,7 +30,7 @@
 #'   softmax. Passed through to [run_scenario()]. Defaults to `1`.
 #'
 #' @return A tibble with one row per modification and the columns:
-#'   `Feature` (collection name), `Level` (the level added, removed, or
+#'   `feature` (collection name), `level` (the level added, removed, or
 #'   substituted), `comparison` (`"added_in"`, `"taken_out"`, or `"replaced"`),
 #'   `preference_share` (share of the modified product), `baseline` (share of
 #'   the unchanged product), `delta` (`preference_share - baseline`), and
@@ -85,7 +85,7 @@ sensitivity_analysis <- function(
   }
 
   grid$preference_share <- purrr::map2_dbl(
-    grid$Feature,
+    grid$feature,
     grid$new_levels,
     function(feature, new_levels) {
       run_scenario(
@@ -105,8 +105,8 @@ sensitivity_analysis <- function(
 sensitivity_tibble <- function(grid, baseline, product_name) {
   if (nrow(grid) == 0) {
     return(tibble::tibble(
-      Feature = character(),
-      Level = character(),
+      feature = character(),
+      level = character(),
       comparison = character(),
       preference_share = numeric(),
       baseline = numeric(),
@@ -117,8 +117,8 @@ sensitivity_tibble <- function(grid, baseline, product_name) {
   grid |>
     dplyr::mutate(
       .keep = "none",
-      .data$Feature,
-      .data$Level,
+      .data$feature,
+      .data$level,
       .data$comparison,
       .data$preference_share,
       baseline = .env$baseline,

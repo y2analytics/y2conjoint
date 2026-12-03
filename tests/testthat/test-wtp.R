@@ -34,13 +34,13 @@ test_that("wtp is shaped like sensitivity_analysis, one row per change", {
 
   res <- suppressMessages(wtp(cjt, pr, multiple_select = "Brand"))
   sens <- sensitivity_analysis(cjt, pr, multiple_select = "Brand")
-  sens <- sens[sens$Feature != "Price", ]
+  sens <- sens[sens$feature != "Price", ]
 
   expect_named(
     res,
     c(
-      "Feature",
-      "Level",
+      "feature",
+      "level",
       "comparison",
       "reference_price",
       "matched_price",
@@ -52,8 +52,8 @@ test_that("wtp is shaped like sensitivity_analysis, one row per change", {
     )
   )
   expect_equal(
-    res[c("Feature", "Level", "comparison")],
-    sens[c("Feature", "Level", "comparison")]
+    res[c("feature", "level", "comparison")],
+    sens[c("feature", "level", "comparison")]
   )
   expect_equal(res$wtp, res$matched_price - res$reference_price)
   expect_true(all(res$product_name == "Flagship"))
@@ -72,10 +72,10 @@ test_that("wtp marks single-select changes as replaced and multiple-select as ad
   multiple <- suppressMessages(wtp(cjt, pr, multiple_select = "Brand"))
 
   expect_setequal(single$comparison, "replaced")
-  expect_false("Price" %in% single$Feature)
+  expect_false("Price" %in% single$feature)
   expect_true(
     all(
-      multiple$comparison[multiple$Feature == "Brand"] == "added_in"
+      multiple$comparison[multiple$feature == "Brand"] == "added_in"
     )
   )
 })
@@ -84,8 +84,8 @@ test_that("extrapolate solves for the price where shares are equal", {
   cjt <- tiny_conjoint(f2 = 0.5)
   res <- wtp(cjt, tiny_reference(cjt))
 
-  expect_equal(res$Feature, "Feat")
-  expect_equal(res$Level, "F2")
+  expect_equal(res$feature, "Feat")
+  expect_equal(res$level, "F2")
   expect_equal(res$comparison, "replaced")
   expect_equal(res$matched_price, 15)
   expect_equal(res$wtp, 5)
@@ -268,7 +268,7 @@ test_that("wtp_between agrees with wtp for a single-level change", {
 
   between <- suppressMessages(wtp_between(cjt, pr, silver))
   single <- suppressMessages(wtp(cjt, pr))
-  single <- single[single$Level == "Silver", ]
+  single <- single[single$level == "Silver", ]
 
   expect_equal(between$wtp, single$wtp)
   expect_equal(between$alternative_name, "(unnamed)")
