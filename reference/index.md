@@ -23,6 +23,8 @@
   : The collections of a collected data frame
 - [`is_ordered()`](https://y2analytics.github.io/y2conjoint/reference/is_ordered.md)
   : Is a collection ordered?
+- [`price_to_numeric()`](https://y2analytics.github.io/y2conjoint/reference/price_to_numeric.md)
+  : Convert price labels to numbers
 - [`product()`](https://y2analytics.github.io/y2conjoint/reference/product.md)
   : Define a product specification
 - [`product_output_names()`](https://y2analytics.github.io/y2conjoint/reference/product_output_names.md)
@@ -33,3 +35,7 @@
   : Estimate preference shares for a competitive set
 - [`sensitivity_analysis()`](https://y2analytics.github.io/y2conjoint/reference/sensitivity_analysis.md)
   : Sensitivity analysis for a product specification
+- [`wtp()`](https://y2analytics.github.io/y2conjoint/reference/wtp.md) :
+  Willingness to pay for single-level product changes
+- [`wtp_between()`](https://y2analytics.github.io/y2conjoint/reference/wtp_between.md)
+  : Willingness to pay between two products

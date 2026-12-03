@@ -1,22 +1,23 @@
 # Getting started with y2conjoint
 
 `y2conjoint` provides data structures and functions for working with the
-output of a choice-based conjoint study. This article walks through a
-full example using a simulated **cell-phone** study: loading raw
-utilities, describing the attributes, defining products, estimating
-preference shares (overall and by subgroup), and stress-testing a design
-with a sensitivity analysis.
+output of a choice-based [conjoint
+study](https://online.hbs.edu/blog/post/what-is-conjoint-analysis). This
+article walks through a full example using a simulated **cell-phone**
+study: loading raw utilities, describing the attributes, defining
+products, estimating preference shares (overall and by subgroup), and
+tweaking a design with a sensitivity analysis and willingness to pay.
 
 The phones in this study vary on five attributes — **Brand**, **Price**,
-**Battery** life, **Storage**, and **Color** — and the goal is to
+**Battery life**, **Storage**, and **Color** — and the goal is to
 understand how those attributes drive choice.
 
 ## The raw data
 
 A conjoint model produces one *part-worth utility* per respondent per
 attribute level. These arrive in a terse “model format” where columns
-are named `A[NUM]B[NUM]` — attribute *i*, level *j*. The package ships a
-small simulated example:
+are named `A[NUM-i]B[NUM-j]` — attribute *i*, level *j*. The package
+includes a small simulated example:
 
 ``` r
 
@@ -38,6 +39,9 @@ head(example_utilities)
 Alongside the utilities we need a **crosswalk** that says what each
 column means: which attribute (collection) it belongs to, its
 human-readable name, and — for ordered attributes like price — its rank.
+Creating the crosswalk is the thing that will take you the most time. It
+must be created manually. You need to carefully check the attributes and
+levels and make sure they are in the correct order.
 
 ``` r
 
@@ -65,12 +69,20 @@ example_crosswalk
 Here `Brand` and `Color` are unordered (`collection_order` is `NA`),
 while `Price`, `Battery`, and `Storage` are ordered.
 
+A crosswalk must contain the following columns: - old_name - user_name -
+collection_name
+
+It may also include these additional columns: - collection_order -
+absense_levels
+
 ## Building a conjoint_df
 
 [`conjoint_df()`](https://y2analytics.github.io/y2conjoint/reference/conjoint_df.md)
-renames the model-format columns to their user-facing names and records
-the attribute structure as metadata. Extra columns (IDs, demographics)
-are carried along untouched.
+takes the utilities (model output), and the crosswalk, and returns a
+conjoint dataframe - the basis for all analysis. It renames the
+model-format columns to their user-facing names and records the
+attribute structure as metadata. Extra columns (IDs, demographics) are
+carried along untouched.
 
 ``` r
 
@@ -103,9 +115,10 @@ cjt
 #> #   education <int+lbl>
 ```
 
-The print header summarizes the collections (ordered ones are annotated
-`(ordered)`), the outside-good column, and how many extra columns are
-present.
+You may print a conjoint dataframe to get useful meta-data. The print
+header summarizes the collections (ordered ones are annotated
+`(ordered)`), which column was modeled as the NONE column, and how many
+extra (non-utility) columns are present.
 
 ### Protected columns
 
@@ -171,24 +184,32 @@ cjt |>
 
 If you genuinely need to reshape the utilities, call
 [`tibble::as_tibble()`](https://tibble.tidyverse.org/reference/as_tibble.html)
-first to drop the guardrails.
+to convert the conjoint dataframe into a tibble which drops the
+guardrails.
 
 ## Attributes are collections
 
 [`conjoint_df()`](https://y2analytics.github.io/y2conjoint/reference/conjoint_df.md)
-builds a \[collection\] for each attribute from the crosswalk, but it is
-worth understanding them directly, because products (below) are
-validated against them. A plain
+builds a
+[`collection()`](https://y2analytics.github.io/y2conjoint/reference/collection.md)
+for each attribute from the crosswalk, but it is worth understanding
+them directly, because products (below) are validated against them. A
+plain
 [`collection()`](https://y2analytics.github.io/y2conjoint/reference/collection.md)
 describes an unordered attribute, while
 [`ordered_collection()`](https://y2analytics.github.io/y2conjoint/reference/collection.md)
 records a meaningful order — exactly the distinction between a phone’s
-brand and its price:
+brand and its price.
+[`collection()`](https://y2analytics.github.io/y2conjoint/reference/collection.md)
+takes the name of the attribute/collection, and a list of levels.
 
 ``` r
 
-brand <- collection("Brand", c("Northwind", "Cascade", "Meridian"))
-price <- ordered_collection("Price", c("$199", "$299", "$399"))
+brand <- collection(
+  name = "Brand",
+  levels = c("Northwind", "Cascade", "Meridian")
+)
+price <- ordered_collection(name = "Price", levels = c("$199", "$299", "$399"))
 
 brand
 #> <collection> Brand
@@ -220,10 +241,11 @@ Flag it with `absence` so the rest of the package knows it is special:
 ``` r
 
 camera <- collection(
-  "Camera",
-  c("No camera", "12 MP", "48 MP"),
+  name = "Camera",
+  levels = c("No camera", "12 MP", "48 MP"),
   absence = "No camera"
 )
+
 camera
 #> <collection> Camera
 #> • No camera (absence)
@@ -244,8 +266,8 @@ collections. Selecting a single level per collection is the common case:
 ``` r
 
 flagship <- product(
-  cjt,
-  c("Meridian", "$399", "30 hours", "512 GB", "Black"),
+  x = cjt,
+  levels = c("Meridian", "$399", "30 hours", "512 GB", "Black"),
   name = "Flagship"
 )
 flagship
@@ -259,13 +281,22 @@ flagship
 
 You may select *several* levels within one collection — useful for a
 co-branded phone, where the combine function (below) decides how to
-merge them:
+merge them. You do not have to specify which collection a level is a
+part of since it is required that levels are unique.
 
 ``` r
 
 co_brand <- product(
-  cjt,
-  c("Northwind", "Cascade", "Meridian", "$199", "10 hours", "128 GB", "Blue"),
+  x = cjt,
+  levels = c(
+    "Northwind",
+    "Cascade",
+    "Meridian",
+    "$199",
+    "10 hours",
+    "128 GB",
+    "Blue"
+  ),
   name = "Co_brand"
 )
 
@@ -285,13 +316,19 @@ attribute. A product that tries to is rejected:
 ``` r
 
 product(
-  list(brand, price, camera),
-  c("Northwind", "$199", "No camera", "48 MP")
+  x = list(brand, price, camera),
+  levels = c("Northwind", "$199", "No camera", "48 MP")
 )
 #> Error in `product()`:
 #> ✖ Absence level "No camera" cannot be combined with other levels within
 #>   its collection.
 ```
+
+Products can take a
+[`conjoint_df()`](https://y2analytics.github.io/y2conjoint/reference/conjoint_df.md)
+object, or a list of collections to validate against. You may want to
+pass lists of collections if you do bridging work across multiple
+studies.
 
 ## From product to utility
 
@@ -302,7 +339,8 @@ within each attribute and summing across attributes.
 
 ``` r
 
-head(compute_product_utility(cjt, flagship))
+compute_product_utility(x = cjt, product = flagship) |>
+  head()
 #> [1] -0.438 -2.033  0.438  1.123 -1.427  0.371
 ```
 
@@ -320,22 +358,26 @@ preference, and averages the probabilities into mean preference shares.
 
 ``` r
 
+value <- product(
+  cjt,
+  c("Northwind", "$199", "20 hours", "256 GB", "Black"),
+  name = "Value"
+)
+mainstream <- product(
+  cjt,
+  c("Cascade", "$299", "20 hours", "256 GB", "Silver"),
+  name = "Mainstream"
+)
+premium <- product(
+  cjt,
+  c("Meridian", "$399", "30 hours", "512 GB", "Black"),
+  name = "Premium"
+)
+
 launch_market <- competitive_set(
-  product(
-    cjt,
-    c("Northwind", "$199", "20 hours", "256 GB", "Black"),
-    name = "Value"
-  ),
-  product(
-    cjt,
-    c("Cascade", "$299", "20 hours", "256 GB", "Silver"),
-    name = "Mainstream"
-  ),
-  product(
-    cjt,
-    c("Meridian", "$399", "30 hours", "512 GB", "Black"),
-    name = "Premium"
-  ),
+  value,
+  mainstream,
+  premium,
   name = "Launch"
 )
 
@@ -383,6 +425,8 @@ to 1.
 setting `none = FALSE` forces a choice among the set’s products and
 drops `share_NONE` from the result.
 
+You can easily visualize the outputs from run_scenario and plot them:
+
 ``` r
 
 shares |>
@@ -409,9 +453,17 @@ available level — a reasonable rule for co-branding, where buyers
 respond to the more appealing brand. To instead model the two brands
 *reinforcing* one another, pass a **named list** that sums the `Brand`
 utilities; any collection you omit falls back to
-[`pmax()`](https://rdrr.io/r/base/Extremes.html):
+[`pmax()`](https://rdrr.io/r/base/Extremes.html). Combination functions
+can be set per-collection, not per-product. This ensures that we are
+comparing products with the same market assumptions.
 
 ``` r
+
+co_brand <- product(
+  x = cjt,
+  levels = c("Northwind", "Cascade", "$199", "20 hours", "256 GB", "Black"),
+  name = "Co-brand"
+)
 
 co_market <- competitive_set(
   product(
@@ -427,7 +479,21 @@ co_market <- competitive_set(
   name = "Co_brand launch"
 )
 
-run_scenario(cjt, co_market, combine_fn = list(Brand = `+`))
+run_scenario(
+  x = cjt,
+  competitive_set = co_market,
+  combine_fn = `+`
+) # Sets the combination function as + for all collections
+#> # A tibble: 1 × 4
+#>   competitive_set `share_Co-brand` share_Premium share_NONE
+#>   <chr>                      <dbl>         <dbl>      <dbl>
+#> 1 Co_brand launch            0.615         0.233      0.153
+
+run_scenario(
+  cjt,
+  co_market,
+  combine_fn = list(Brand = `+`)
+) # Sets the combination function as + for just Brand
 #> # A tibble: 1 × 4
 #>   competitive_set `share_Co-brand` share_Premium share_NONE
 #>   <chr>                      <dbl>         <dbl>      <dbl>
@@ -439,7 +505,10 @@ run_scenario(cjt, co_market, combine_fn = list(Brand = `+`))
 `scaling_factor` multiplies every utility before the softmax. Values
 above 1 sharpen the shares toward the most attractive phone; values
 below 1 flatten them toward an even split. It is a convenient handle for
-calibrating a simulator to known market conditions.
+calibrating a simulator to known market conditions. If you know what
+sales for a certain product are relative to another product, you can
+increase or decrease the scaling factor until the simulator matches the
+known market conditions.
 
 ``` r
 
@@ -475,6 +544,8 @@ The `n` column matters: a share computed from a handful of respondents
 is noisy, so always check the base before reading too much into a
 subgroup.
 
+Again, the output of run_scenario is easy to plot:
+
 ``` r
 
 run_scenario(cjt, launch_market, .by = education) |>
@@ -502,11 +573,11 @@ groups.](y2conjoint_files/figure-html/by-education-plot-1.png)
 also accepts a **list** of competitive sets. It scores each one
 independently and binds the results together — the quickest way to
 compare whole lineups side by side. Here we pit the launch lineup
-against a possible refresh:
+against a market where we discontinue the mainstream product:
 
 ``` r
 
-refresh <- competitive_set(
+deprecate_mainstream <- competitive_set(
   product(
     cjt,
     c("Cascade", "$199", "30 hours", "512 GB", "Blue"),
@@ -517,33 +588,34 @@ refresh <- competitive_set(
     c("Meridian", "$299", "30 hours", "512 GB", "Black"),
     name = "Premium"
   ),
-  name = "Refresh"
+  name = "deprecate_mainstream"
 )
 
-comparison <- run_scenario(cjt, list(launch_market, refresh))
+comparison <- run_scenario(cjt, list(launch_market, deprecate_mainstream))
 #> Warning: ! Product "Premium" is defined differently across different competitive sets
 #> ℹ In competitive set Launch Premium is defined as: Meridian, $399, 30 hours,
 #>   512 GB, Black
-#> ℹ In competitive set Refresh Premium is defined as: Meridian, $299, 30 hours,
-#>   512 GB, Black
+#> ℹ In competitive set deprecate_mainstream Premium is defined as: Meridian,
+#>   $299, 30 hours, 512 GB, Black
 #> Warning: ! Product "Value" is defined differently across different competitive sets
 #> ℹ In competitive set Launch Value is defined as: Northwind, $199, 20 hours, 256
 #>   GB, Black
-#> ℹ In competitive set Refresh Value is defined as: Cascade, $199, 30 hours, 512
-#>   GB, Blue
+#> ℹ In competitive set deprecate_mainstream Value is defined as: Cascade, $199,
+#>   30 hours, 512 GB, Blue
 comparison
 #> # A tibble: 2 × 5
-#>   competitive_set share_Value share_Mainstream share_Premium share_NONE
-#>   <chr>                 <dbl>            <dbl>         <dbl>      <dbl>
-#> 1 Launch                0.467            0.219         0.192      0.122
-#> 2 Refresh               0.534           NA             0.328      0.138
+#>   competitive_set      share_Value share_Mainstream share_Premium share_NONE
+#>   <chr>                      <dbl>            <dbl>         <dbl>      <dbl>
+#> 1 Launch                     0.467            0.219         0.192      0.122
+#> 2 deprecate_mainstream       0.534           NA             0.328      0.138
 ```
 
-The result now has one row per competitive set (`Launch` and `Refresh`).
-Both lineups sell a “Value” phone, so `share_Value` is shared by both
-rows - each set’s own share appears in its own row. “Mainstream” and
-“Premium” phones are unique to one lineup, so
-`share_Mainstream`/`share_Premium` are `NA` in the other set’s row.
+The result now has one row per competitive set (`Launch` and
+`deprecate_mainstream`). Both lineups sell a “Value” phone and a
+“Premium” phone, so `share_Value` and `share_Premium` are shared by both
+rows - each set’s own share appears in its own row. “Mainstream” phones
+are unique to the launch_market lineup, so `share_Mainstream` are `NA`
+in the deprecate_mainstream row.
 
 ``` r
 
@@ -574,28 +646,28 @@ modifies a product one level at a time and reports how each change
 shifts preference share against a baseline.
 
 For a single-select attribute it swaps the chosen level for each
-alternative (`alone`); for an attribute you mark as multiple-select it
-instead adds (`added_in`) or removes (`taken_out`) a level. Here we
+alternative (`replaced`); for an attribute you mark as multiple-select
+it instead adds (`added_in`) or removes (`taken_out`) a level. Here we
 treat `Brand` as multiple-select — modelling co-branding — and
 everything else as single-select:
 
 ``` r
 
-sens <- sensitivity_analysis(cjt, multiple_select = "Brand", product = flagship)
+sens <- sensitivity_analysis(cjt, flagship, multiple_select = "Brand")
 sens
 #> # A tibble: 10 × 7
 #>    Feature Level     comparison preference_share baseline   delta product_name
 #>    <chr>   <chr>     <chr>                 <dbl>    <dbl>   <dbl> <chr>       
 #>  1 Brand   Northwind added_in              0.701    0.582  0.119  Flagship    
 #>  2 Brand   Cascade   added_in              0.675    0.582  0.0930 Flagship    
-#>  3 Price   $199      alone                 0.772    0.582  0.19   Flagship    
-#>  4 Price   $299      alone                 0.686    0.582  0.104  Flagship    
-#>  5 Battery 10 hours  alone                 0.451    0.582 -0.131  Flagship    
-#>  6 Battery 20 hours  alone                 0.526    0.582 -0.0560 Flagship    
-#>  7 Storage 128 GB    alone                 0.469    0.582 -0.113  Flagship    
-#>  8 Storage 256 GB    alone                 0.54     0.582 -0.0420 Flagship    
-#>  9 Color   Silver    alone                 0.552    0.582 -0.0300 Flagship    
-#> 10 Color   Blue      alone                 0.535    0.582 -0.0470 Flagship
+#>  3 Price   $199      replaced              0.772    0.582  0.19   Flagship    
+#>  4 Price   $299      replaced              0.686    0.582  0.104  Flagship    
+#>  5 Battery 10 hours  replaced              0.451    0.582 -0.131  Flagship    
+#>  6 Battery 20 hours  replaced              0.526    0.582 -0.0560 Flagship    
+#>  7 Storage 128 GB    replaced              0.469    0.582 -0.113  Flagship    
+#>  8 Storage 256 GB    replaced              0.54     0.582 -0.0420 Flagship    
+#>  9 Color   Silver    replaced              0.552    0.582 -0.0300 Flagship    
+#> 10 Color   Blue      replaced              0.535    0.582 -0.0470 Flagship
 ```
 
 A tornado chart makes the levers obvious: bars to the right raise share
@@ -619,4 +691,85 @@ modification.](y2conjoint_files/figure-html/sensitivity-plot-1.png)
 
 Read this as a to-do list for the design: the changes at the extremes
 are where price, battery, or storage decisions matter most for this
-phone’s share. \`\`\`
+phone’s share.
+
+
+    ## Willingness to pay
+
+    Share changes are hard to compare with price. `wtp()` translates them into
+    dollars: it scores the flagship against NONE, scores a changed version (A')
+    against NONE while varying its price, and finds the price at which A' holds the
+    same share. The difference from the flagship's price is the premium respondents
+    would pay for the change, or the discount it needs if the change hurts.
+
+    `wtp()` tests the same single-level changes as `sensitivity_analysis()` (skipping
+    price itself), so its output has the same `Feature`, `Level`, and `comparison`
+    columns and accepts the same `multiple_select`. The exact price is solved by
+    interpolating each respondent's price utility between the tested price levels,
+    and rows outside the tested prices are marked `extrapolated`. The flagship
+    already carries the best specs, so most changes here are downgrades and `wtp` is
+    the discount that would keep its share unchanged.
+
+
+    ::: {.cell}
+
+    ```{.r .cell-code}
+    pay <- wtp(cjt, flagship, multiple_select = "Brand")
+    #> ℹ Extrapolated beyond the price range of the conjoint (199 to 399) for "Brand:
+    #>   Northwind (added_in)" and "Brand: Cascade (added_in)".
+    pay
+    #> # A tibble: 8 × 10
+    #>   Feature Level  comparison reference_price matched_price    wtp reference_share
+    #>   <chr>   <chr>  <chr>                <dbl>         <dbl>  <dbl>           <dbl>
+    #> 1 Brand   North… added_in               399          511.  112.            0.582
+    #> 2 Brand   Casca… added_in               399          483.   84.1           0.582
+    #> 3 Battery 10 ho… replaced               399          277. -122.            0.582
+    #> 4 Battery 20 ho… replaced               399          348.  -50.6           0.582
+    #> 5 Storage 128 GB replaced               399          295. -104.            0.582
+    #> 6 Storage 256 GB replaced               399          360.  -38.6           0.582
+    #> 7 Color   Silver replaced               399          371.  -27.8           0.582
+    #> 8 Color   Blue   replaced               399          357.  -42.3           0.582
+    #> # ℹ 3 more variables: alternative_share <dbl>, extrapolated <lgl>,
+    #> #   product_name <chr>
+
+:::
+
+Use `match = "closest"` or `match = "closest_without_going_over"` to
+stay on the tested price levels instead of solving for an exact price.
+
+To price a specific change, such as one made of several levels, use
+[`wtp_between()`](https://y2analytics.github.io/y2conjoint/reference/wtp_between.md)
+to compare two products. Whatever price the second product carries is
+ignored, since it is solved for. Here, the discount a trimmed-down phone
+needs to hold the flagship’s share:
+
+``` r
+
+trimmed <- product(
+  cjt,
+  c("Meridian", "$399", "20 hours", "256 GB", "Black"),
+  name = "Trimmed"
+)
+wtp_between(cjt, flagship, trimmed)
+#> # A tibble: 1 × 8
+#>   product_name alternative_name reference_price matched_price   wtp
+#>   <chr>        <chr>                      <dbl>         <dbl> <dbl>
+#> 1 Flagship     Trimmed                      399          309. -89.9
+#> # ℹ 3 more variables: reference_share <dbl>, alternative_share <dbl>,
+#> #   extrapolated <lgl>
+```
+
+Both functions read each price level’s number from its name with
+[`price_to_numeric()`](https://y2analytics.github.io/y2conjoint/reference/price_to_numeric.md),
+which you can also use directly on a vector of labels:
+
+``` r
+
+price_to_numeric(c("$199", "$1,299", "$999.50"))
+#> [1]  199.0 1299.0  999.5
+```
+
+Because shares are averaged over respondents,
+[`wtp()`](https://y2analytics.github.io/y2conjoint/reference/wtp.md) and
+[`wtp_between()`](https://y2analytics.github.io/y2conjoint/reference/wtp_between.md)
+need at least 10 respondents and warn below 30.

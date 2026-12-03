@@ -57,8 +57,8 @@ individually - never in combination with another collection - and re-scored:</p>
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">sensitivity_analysis</span><span class="op">(</span></span>
 <span>  <span class="va">x</span>,</span>
-<span>  <span class="va">multiple_select</span>,</span>
 <span>  <span class="va">product</span>,</span>
+<span>  multiple_select <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  combine_fn <span class="op">=</span> <span class="va">pmax</span>,</span>
 <span>  scaling_factor <span class="op">=</span> <span class="fl">1</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -72,14 +72,14 @@ individually - never in combination with another collection - and re-scored:</p>
 <dd><p>A <a href="conjoint_df.html">conjoint_df</a> of individual-level utilities.</p></dd>
 
 
+<dt id="arg-product">product<a class="anchor" aria-label="anchor" href="#arg-product"></a></dt>
+<dd><p>The <a href="product.html">product</a> to analyse.</p></dd>
+
+
 <dt id="arg-multiple-select">multiple_select<a class="anchor" aria-label="anchor" href="#arg-multiple-select"></a></dt>
 <dd><p>A character vector of collection names that may hold
 more than one level at once. Collections not listed here are treated as
-single-select.</p></dd>
-
-
-<dt id="arg-product">product<a class="anchor" aria-label="anchor" href="#arg-product"></a></dt>
-<dd><p>The <a href="product.html">product</a> to analyse.</p></dd>
+single-select. Defaults to none.</p></dd>
 
 
 <dt id="arg-combine-fn">combine_fn<a class="anchor" aria-label="anchor" href="#arg-combine-fn"></a></dt>
@@ -98,7 +98,7 @@ softmax. Passed through to <code><a href="run_scenario.html">run_scenario()</a><
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A tibble with one row per modification and the columns:
 <code>Feature</code> (collection name), <code>Level</code> (the level added, removed, or
-substituted), <code>comparison</code> (<code>"added_in"</code>, <code>"taken_out"</code>, or <code>"alone"</code>),
+substituted), <code>comparison</code> (<code>"added_in"</code>, <code>"taken_out"</code>, or <code>"replaced"</code>),
 <code>preference_share</code> (share of the modified product), <code>baseline</code> (share of
 the unchanged product), <code>delta</code> (<code>preference_share - baseline</code>), and
 <code>product_name</code>.</p>
@@ -107,14 +107,14 @@ the unchanged product), <code>delta</code> (<code>preference_share - baseline</c
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
 
 <ul><li><p><strong>Single-select</strong> collections (the default) are modified by replacing the
-current level with each other level in turn (<code>comparison = "alone"</code>).</p></li>
+current level with each other level in turn (<code>comparison = "replaced"</code>).</p></li>
 <li><p><strong>Multiple-select</strong> collections (those named in <code>multiple_select</code>) are
 modified by adding each not-yet-selected level (<code>comparison = "added_in"</code>)
 and, when two or more levels are already selected, by removing each selected
 level (<code>comparison = "taken_out"</code>).</p></li>
 </ul><p>An absence level (see <a href="collection.html">collection</a>) can never be paired with another level, so
 for a multiple-select collection any addition that would pair with the absence
-level is instead recorded as an <code>"alone"</code> swap (the candidate level on its
+level is instead recorded as a <code>"replaced"</code> swap (the candidate level on its
 own) rather than an <code>"added_in"</code>.</p>
     </div>
 
@@ -126,20 +126,36 @@ own) rather than an <code>"added_in"</code>.</p>
 <span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Northwind"</span>, <span class="st">"$299"</span>, <span class="st">"20 hours"</span>, <span class="st">"256 GB"</span>, <span class="st">"Black"</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  name <span class="op">=</span> <span class="st">"Flagship"</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="fu">sensitivity_analysis</span><span class="op">(</span><span class="va">cjt</span>, multiple_select <span class="op">=</span> <span class="st">"Brand"</span>, product <span class="op">=</span> <span class="va">flagship</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">sensitivity_analysis</span><span class="op">(</span><span class="va">cjt</span>, <span class="va">flagship</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 10 × 7</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    Feature Level    comparison preference_share baseline   delta product_name</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                 <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>       </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span> Brand   Cascade  replaced              0.655    0.691 -<span style="color: #BB0000;">0.036</span><span style="color: #BB0000; text-decoration: underline;">0</span> Flagship    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 2</span> Brand   Meridian replaced              0.592    0.691 -<span style="color: #BB0000;">0.099</span>  Flagship    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 3</span> Price   $199     replaced              0.776    0.691  0.085<span style="text-decoration: underline;">0</span> Flagship    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 4</span> Price   $399     replaced              0.592    0.691 -<span style="color: #BB0000;">0.099</span>  Flagship    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 5</span> Battery 10 hours replaced              0.623    0.691 -<span style="color: #BB0000;">0.068</span><span style="color: #BB0000; text-decoration: underline;">0</span> Flagship    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 6</span> Battery 30 hours replaced              0.738    0.691  0.047<span style="text-decoration: underline;">0</span> Flagship    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 7</span> Storage 128 GB   replaced              0.628    0.691 -<span style="color: #BB0000;">0.063</span><span style="color: #BB0000; text-decoration: underline;">0</span> Flagship    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 8</span> Storage 512 GB   replaced              0.728    0.691  0.037<span style="text-decoration: underline;">0</span> Flagship    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span> Color   Silver   replaced              0.663    0.691 -<span style="color: #BB0000;">0.028</span><span style="color: #BB0000; text-decoration: underline;">0</span> Flagship    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">10</span> Color   Blue     replaced              0.646    0.691 -<span style="color: #BB0000;">0.045</span><span style="color: #BB0000; text-decoration: underline;">0</span> Flagship    </span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Treat Brand as multiple-select.</span></span></span>
+<span class="r-in"><span><span class="fu">sensitivity_analysis</span><span class="op">(</span><span class="va">cjt</span>, <span class="va">flagship</span>, multiple_select <span class="op">=</span> <span class="st">"Brand"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 10 × 7</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    Feature Level    comparison preference_share baseline   delta product_name</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                 <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>       </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span> Brand   Cascade  added_in              0.732    0.691  0.041<span style="text-decoration: underline;">0</span> Flagship    </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 2</span> Brand   Meridian added_in              0.708    0.691  0.017<span style="text-decoration: underline;">0</span> Flagship    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 3</span> Price   $199     alone                 0.776    0.691  0.085<span style="text-decoration: underline;">0</span> Flagship    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 4</span> Price   $399     alone                 0.592    0.691 -<span style="color: #BB0000;">0.099</span>  Flagship    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 5</span> Battery 10 hours alone                 0.623    0.691 -<span style="color: #BB0000;">0.068</span><span style="color: #BB0000; text-decoration: underline;">0</span> Flagship    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 6</span> Battery 30 hours alone                 0.738    0.691  0.047<span style="text-decoration: underline;">0</span> Flagship    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 7</span> Storage 128 GB   alone                 0.628    0.691 -<span style="color: #BB0000;">0.063</span><span style="color: #BB0000; text-decoration: underline;">0</span> Flagship    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 8</span> Storage 512 GB   alone                 0.728    0.691  0.037<span style="text-decoration: underline;">0</span> Flagship    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span> Color   Silver   alone                 0.663    0.691 -<span style="color: #BB0000;">0.028</span><span style="color: #BB0000; text-decoration: underline;">0</span> Flagship    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">10</span> Color   Blue     alone                 0.646    0.691 -<span style="color: #BB0000;">0.045</span><span style="color: #BB0000; text-decoration: underline;">0</span> Flagship    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 3</span> Price   $199     replaced              0.776    0.691  0.085<span style="text-decoration: underline;">0</span> Flagship    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 4</span> Price   $399     replaced              0.592    0.691 -<span style="color: #BB0000;">0.099</span>  Flagship    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 5</span> Battery 10 hours replaced              0.623    0.691 -<span style="color: #BB0000;">0.068</span><span style="color: #BB0000; text-decoration: underline;">0</span> Flagship    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 6</span> Battery 30 hours replaced              0.738    0.691  0.047<span style="text-decoration: underline;">0</span> Flagship    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 7</span> Storage 128 GB   replaced              0.628    0.691 -<span style="color: #BB0000;">0.063</span><span style="color: #BB0000; text-decoration: underline;">0</span> Flagship    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 8</span> Storage 512 GB   replaced              0.728    0.691  0.037<span style="text-decoration: underline;">0</span> Flagship    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span> Color   Silver   replaced              0.663    0.691 -<span style="color: #BB0000;">0.028</span><span style="color: #BB0000; text-decoration: underline;">0</span> Flagship    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">10</span> Color   Blue     replaced              0.646    0.691 -<span style="color: #BB0000;">0.045</span><span style="color: #BB0000; text-decoration: underline;">0</span> Flagship    </span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
