@@ -656,7 +656,7 @@ everything else as single-select:
 sens <- sensitivity_analysis(cjt, flagship, multiple_select = "Brand")
 sens
 #> # A tibble: 10 × 7
-#>    Feature Level     comparison preference_share baseline   delta product_name
+#>    feature level     comparison preference_share baseline   delta product_name
 #>    <chr>   <chr>     <chr>                 <dbl>    <dbl>   <dbl> <chr>       
 #>  1 Brand   Northwind added_in              0.701    0.582  0.119  Flagship    
 #>  2 Brand   Cascade   added_in              0.675    0.582  0.0930 Flagship    
@@ -676,7 +676,7 @@ relative to the flagship baseline, bars to the left cost share.
 ``` r
 
 sens |>
-  mutate(change = paste0(Feature, ": ", Level, " (", comparison, ")")) |>
+  mutate(change = paste0(feature, ": ", level, " (", comparison, ")")) |>
   ggplot(aes(delta, reorder(change, delta))) +
   geom_col() +
   geom_vline(xintercept = 0, linewidth = 0.3) +
@@ -703,7 +703,7 @@ phone’s share.
     would pay for the change, or the discount it needs if the change hurts.
 
     `wtp()` tests the same single-level changes as `sensitivity_analysis()` (skipping
-    price itself), so its output has the same `Feature`, `Level`, and `comparison`
+    price itself), so its output has the same `feature`, `level`, and `comparison`
     columns and accepts the same `multiple_select`. The exact price is solved by
     interpolating each respondent's price utility between the tested price levels,
     and rows outside the tested prices are marked `extrapolated`. The flagship
@@ -719,7 +719,7 @@ phone’s share.
     #>   Northwind (added_in)" and "Brand: Cascade (added_in)".
     pay
     #> # A tibble: 8 × 10
-    #>   Feature Level  comparison reference_price matched_price    wtp reference_share
+    #>   feature level  comparison reference_price matched_price    wtp reference_share
     #>   <chr>   <chr>  <chr>                <dbl>         <dbl>  <dbl>           <dbl>
     #> 1 Brand   North… added_in               399          511.  112.            0.582
     #> 2 Brand   Casca… added_in               399          483.   84.1           0.582

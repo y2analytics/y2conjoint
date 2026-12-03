@@ -564,7 +564,7 @@
 <code class="sourceCode R"><span><span class="va">sens</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sensitivity_analysis.html">sensitivity_analysis</a></span><span class="op">(</span><span class="va">cjt</span>, <span class="va">flagship</span>, multiple_select <span class="op">=</span> <span class="st">"Brand"</span><span class="op">)</span></span>
 <span><span class="va">sens</span></span>
 <span><span class="co">#&gt; # A tibble: 10 × 7</span></span>
-<span><span class="co">#&gt;    Feature Level     comparison preference_share baseline   delta product_name</span></span>
+<span><span class="co">#&gt;    feature level     comparison preference_share baseline   delta product_name</span></span>
 <span><span class="co">#&gt;    &lt;chr&gt;   &lt;chr&gt;     &lt;chr&gt;                 &lt;dbl&gt;    &lt;dbl&gt;   &lt;dbl&gt; &lt;chr&gt;       </span></span>
 <span><span class="co">#&gt;  1 Brand   Northwind added_in              0.701    0.582  0.119  Flagship    </span></span>
 <span><span class="co">#&gt;  2 Brand   Cascade   added_in              0.675    0.582  0.0930 Flagship    </span></span>
@@ -581,7 +581,7 @@
 <div class="cell">
 <div class="sourceCode cell-code" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sens</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu">mutate</span><span class="op">(</span>change <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="va">Feature</span>, <span class="st">": "</span>, <span class="va">Level</span>, <span class="st">" ("</span>, <span class="va">comparison</span>, <span class="st">")"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">mutate</span><span class="op">(</span>change <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="va">feature</span>, <span class="st">": "</span>, <span class="va">level</span>, <span class="st">" ("</span>, <span class="va">comparison</span>, <span class="st">")"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu">ggplot</span><span class="op">(</span><span class="fu">aes</span><span class="op">(</span><span class="va">delta</span>, <span class="fu"><a href="https://rdrr.io/r/stats/reorder.factor.html" class="external-link">reorder</a></span><span class="op">(</span><span class="va">change</span>, <span class="va">delta</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">geom_col</span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">geom_vline</span><span class="op">(</span>xintercept <span class="op">=</span> <span class="fl">0</span>, linewidth <span class="op">=</span> <span class="fl">0.3</span><span class="op">)</span> <span class="op">+</span></span>
@@ -607,7 +607,7 @@ same share. The difference from the flagship's price is the premium respondents
 would pay for the change, or the discount it needs if the change hurts.
 
 `wtp()` tests the same single-level changes as `sensitivity_analysis()` (skipping
-price itself), so its output has the same `Feature`, `Level`, and `comparison`
+price itself), so its output has the same `feature`, `level`, and `comparison`
 columns and accepts the same `multiple_select`. The exact price is solved by
 interpolating each respondent's price utility between the tested price levels,
 and rows outside the tested prices are marked `extrapolated`. The flagship
@@ -623,7 +623,7 @@ pay &lt;- wtp(cjt, flagship, multiple_select = "Brand")
 #&gt;   Northwind (added_in)" and "Brand: Cascade (added_in)".
 pay
 #&gt; # A tibble: 8 × 10
-#&gt;   Feature Level  comparison reference_price matched_price    wtp reference_share
+#&gt;   feature level  comparison reference_price matched_price    wtp reference_share
 #&gt;   &lt;chr&gt;   &lt;chr&gt;  &lt;chr&gt;                &lt;dbl&gt;         &lt;dbl&gt;  &lt;dbl&gt;           &lt;dbl&gt;
 #&gt; 1 Brand   North… added_in               399          511.  112.            0.582
 #&gt; 2 Brand   Casca… added_in               399          483.   84.1           0.582

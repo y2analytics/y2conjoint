@@ -79,8 +79,8 @@ wtp(
 
 ## Value
 
-A tibble with one row per change and the columns: `Feature` (collection
-name), `Level` (the level added, removed, or substituted), `comparison`
+A tibble with one row per change and the columns: `feature` (collection
+name), `level` (the level added, removed, or substituted), `comparison`
 (`"added_in"`, `"taken_out"`, or `"replaced"`), `reference_price` (A's
 price), `matched_price` (the price at which A' matches A), `wtp`
 (`matched_price - reference_price`), `reference_share` (A's share),
@@ -150,7 +150,7 @@ wtp(cjt, flagship)
 #> ℹ Extrapolated beyond the price range of the conjoint (199 to 399) for "Brand:
 #>   Meridian (replaced)".
 #> # A tibble: 8 × 10
-#>   Feature Level  comparison reference_price matched_price    wtp reference_share
+#>   feature level  comparison reference_price matched_price    wtp reference_share
 #>   <chr>   <chr>  <chr>                <dbl>         <dbl>  <dbl>           <dbl>
 #> 1 Brand   Casca… replaced               299          262.  -36.7           0.691
 #> 2 Brand   Merid… replaced               299          198. -101.            0.691
@@ -166,7 +166,7 @@ wtp(cjt, flagship)
 # Treat Brand as multiple-select and match to the nearest price level.
 wtp(cjt, flagship, multiple_select = "Brand", match = "closest")
 #> # A tibble: 8 × 10
-#>   Feature Level   comparison reference_price matched_price   wtp reference_share
+#>   feature level   comparison reference_price matched_price   wtp reference_share
 #>   <chr>   <chr>   <chr>                <dbl>         <dbl> <dbl>           <dbl>
 #> 1 Brand   Cascade added_in               299           299     0           0.691
 #> 2 Brand   Meridi… added_in               299           299     0           0.691

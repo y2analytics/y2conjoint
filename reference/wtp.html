@@ -123,7 +123,7 @@ softmax. Passed through to <code><a href="run_scenario.html">run_scenario()</a><
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A tibble with one row per change and the columns:
-<code>Feature</code> (collection name), <code>Level</code> (the level added, removed, or
+<code>feature</code> (collection name), <code>level</code> (the level added, removed, or
 substituted), <code>comparison</code> (<code>"added_in"</code>, <code>"taken_out"</code>, or <code>"replaced"</code>),
 <code>reference_price</code> (A's price), <code>matched_price</code> (the price at which A'
 matches A), <code>wtp</code> (<code>matched_price - reference_price</code>), <code>reference_share</code>
@@ -182,7 +182,7 @@ given for fewer than 30.</p>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Extrapolated beyond the price range of the conjoint (<span style="color: #0000BB;">199</span> to <span style="color: #0000BB;">399</span>) for <span style="color: #0000BB;">"Brand:</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   <span style="color: #0000BB;">Meridian (replaced)"</span>.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 8 × 10</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Feature Level  comparison reference_price matched_price    wtp reference_share</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   feature level  comparison reference_price matched_price    wtp reference_share</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>         <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>           <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> Brand   Casca… replaced               299          262.  -<span style="color: #BB0000;">36.7</span>           0.691</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> Brand   Merid… replaced               299          198. -<span style="color: #BB0000;">101.</span>            0.691</span>
@@ -198,7 +198,7 @@ given for fewer than 30.</p>
 <span class="r-in"><span><span class="co"># Treat Brand as multiple-select and match to the nearest price level.</span></span></span>
 <span class="r-in"><span><span class="fu">wtp</span><span class="op">(</span><span class="va">cjt</span>, <span class="va">flagship</span>, multiple_select <span class="op">=</span> <span class="st">"Brand"</span>, match <span class="op">=</span> <span class="st">"closest"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 8 × 10</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Feature Level   comparison reference_price matched_price   wtp reference_share</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   feature level   comparison reference_price matched_price   wtp reference_share</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>         <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>           <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> Brand   Cascade added_in               299           299     0           0.691</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> Brand   Meridi… added_in               299           299     0           0.691</span>

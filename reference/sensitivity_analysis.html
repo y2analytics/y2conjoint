@@ -97,7 +97,7 @@ softmax. Passed through to <code><a href="run_scenario.html">run_scenario()</a><
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A tibble with one row per modification and the columns:
-<code>Feature</code> (collection name), <code>Level</code> (the level added, removed, or
+<code>feature</code> (collection name), <code>level</code> (the level added, removed, or
 substituted), <code>comparison</code> (<code>"added_in"</code>, <code>"taken_out"</code>, or <code>"replaced"</code>),
 <code>preference_share</code> (share of the modified product), <code>baseline</code> (share of
 the unchanged product), <code>delta</code> (<code>preference_share - baseline</code>), and
@@ -128,7 +128,7 @@ own) rather than an <code>"added_in"</code>.</p>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">sensitivity_analysis</span><span class="op">(</span><span class="va">cjt</span>, <span class="va">flagship</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 10 × 7</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    Feature Level    comparison preference_share baseline   delta product_name</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    feature level    comparison preference_share baseline   delta product_name</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                 <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>       </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span> Brand   Cascade  replaced              0.655    0.691 -<span style="color: #BB0000;">0.036</span><span style="color: #BB0000; text-decoration: underline;">0</span> Flagship    </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 2</span> Brand   Meridian replaced              0.592    0.691 -<span style="color: #BB0000;">0.099</span>  Flagship    </span>
@@ -144,7 +144,7 @@ own) rather than an <code>"added_in"</code>.</p>
 <span class="r-in"><span><span class="co"># Treat Brand as multiple-select.</span></span></span>
 <span class="r-in"><span><span class="fu">sensitivity_analysis</span><span class="op">(</span><span class="va">cjt</span>, <span class="va">flagship</span>, multiple_select <span class="op">=</span> <span class="st">"Brand"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 10 × 7</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    Feature Level    comparison preference_share baseline   delta product_name</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    feature level    comparison preference_share baseline   delta product_name</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                 <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>       </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span> Brand   Cascade  added_in              0.732    0.691  0.041<span style="text-decoration: underline;">0</span> Flagship    </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 2</span> Brand   Meridian added_in              0.708    0.691  0.017<span style="text-decoration: underline;">0</span> Flagship    </span>

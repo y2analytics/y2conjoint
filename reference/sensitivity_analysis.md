@@ -57,8 +57,8 @@ sensitivity_analysis(
 
 ## Value
 
-A tibble with one row per modification and the columns: `Feature`
-(collection name), `Level` (the level added, removed, or substituted),
+A tibble with one row per modification and the columns: `feature`
+(collection name), `level` (the level added, removed, or substituted),
 `comparison` (`"added_in"`, `"taken_out"`, or `"replaced"`),
 `preference_share` (share of the modified product), `baseline` (share of
 the unchanged product), `delta` (`preference_share - baseline`), and
@@ -94,7 +94,7 @@ flagship <- product(
 )
 sensitivity_analysis(cjt, flagship)
 #> # A tibble: 10 × 7
-#>    Feature Level    comparison preference_share baseline   delta product_name
+#>    feature level    comparison preference_share baseline   delta product_name
 #>    <chr>   <chr>    <chr>                 <dbl>    <dbl>   <dbl> <chr>       
 #>  1 Brand   Cascade  replaced              0.655    0.691 -0.0360 Flagship    
 #>  2 Brand   Meridian replaced              0.592    0.691 -0.099  Flagship    
@@ -110,7 +110,7 @@ sensitivity_analysis(cjt, flagship)
 # Treat Brand as multiple-select.
 sensitivity_analysis(cjt, flagship, multiple_select = "Brand")
 #> # A tibble: 10 × 7
-#>    Feature Level    comparison preference_share baseline   delta product_name
+#>    feature level    comparison preference_share baseline   delta product_name
 #>    <chr>   <chr>    <chr>                 <dbl>    <dbl>   <dbl> <chr>       
 #>  1 Brand   Cascade  added_in              0.732    0.691  0.0410 Flagship    
 #>  2 Brand   Meridian added_in              0.708    0.691  0.0170 Flagship    
