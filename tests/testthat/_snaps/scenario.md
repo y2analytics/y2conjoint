@@ -68,7 +68,7 @@
       run_scenario(cjt, cs, wt = not_a_column)
     Condition
       Error in `run_scenario()`:
-      ! Can't compute `wt` from `not_a_column`.
+      ! `wt` column "not_a_column" not found in conjoint_df
       Caused by error:
       ! object 'not_a_column' not found
 
@@ -80,4 +80,12 @@
       Warning in `run_scenario()`:
       ! `wt` is zero for every respondent in 1 subgroup: "region = Midwest".
       i Its shares are `NA`.
+
+# run_scenario rejects an unknown n_method
+
+    Code
+      run_scenario(cjt, weighted_market(cjt), n_method = "effective")
+    Condition
+      Error in `run_scenario()`:
+      ! `n_method` must be one of "unweighted", "weighted", or "kish", not "effective".
 

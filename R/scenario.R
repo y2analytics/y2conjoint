@@ -83,6 +83,15 @@ compute_product_utility <- function(x, product, combine_fn = pmax) {
 #'   not all zero. A `.by` subgroup whose weights are all zero gets `NA`
 #'   shares, with a warning. Defaults to `NULL` (every respondent counts
 #'   equally).
+#' @param n_method How to compute the `n` column returned with `.by`:
+#'   * `"unweighted"` (the default): the number of respondents in the
+#'     subgroup.
+#'   * `"weighted"`: the sum of the subgroup's weights.
+#'   * `"kish"`: Kish's effective sample size, `sum(w)^2 / sum(w^2)`, which
+#'     shrinks as the weights become more unequal.
+#'
+#'   Without `wt` every respondent has a weight of 1, so all three agree. Has
+#'   no effect without `.by`, since there is then no `n` column.
 #' @param .by Optional <[`tidy-select`][dplyr::dplyr_tidy_select]> columns to
 #'   compute shares within. Each selected column is treated *marginally*: the
 #'   sample is split by that column's values and shares are computed within each
@@ -95,9 +104,9 @@ compute_product_utility <- function(x, product, combine_fn = pmax) {
 #'   option to buy no product. A product not present in a given set's row is `NA` there.
 #'   When `.by` is supplied, each set instead contributes one row per grouping
 #'   variable and value, carrying `group_var` (the grouping column),
-#'   `group_level` (its value, as a string), and `n` (respondents in the
-#'   subgroup) alongside `competitive_set` and the `share_*` columns. `n` is
-#'   always the unweighted number of respondents, even when `wt` is supplied.
+#'   `group_level` (its value, as a string), and `n` (the subgroup's size, as
+#'   chosen by `n_method`) alongside `competitive_set` and the `share_*`
+#'   columns.
 #' @examples
 #' cjt <- conjoint_df(example_utilities, example_crosswalk)
 #' market <- competitive_set(
@@ -116,6 +125,9 @@ compute_product_utility <- function(x, product, combine_fn = pmax) {
 #' # Weighted shares, using a column of respondent weights.
 #' cjt$weight <- dplyr::if_else(cjt$gender == "Female", 1.2, 0.8)
 #' run_scenario(cjt, market, wt = weight)
+#'
+#' # Weighted subgroup shares, with n as the effective sample size.
+#' run_scenario(cjt, market, wt = weight, n_method = "kish", .by = region)
 #'
 #' # Exclude NONE so the products are forced to compete only with each other.
 #' forced_choice <- competitive_set(
@@ -139,8 +151,10 @@ run_scenario <- function(
   combine_fn = pmax,
   scaling_factor = 1,
   wt = NULL,
+  n_method = c("unweighted", "weighted", "kish"),
   .by = NULL
 ) {
+  n_method <- rlang::arg_match(n_method)
   sets <- normalize_competitive_sets(competitive_set)
   warn_inconsistent_product_definitions(sets)
   purrr::walk(sets, function(set) {
@@ -163,7 +177,8 @@ run_scenario <- function(
       scaling_factor,
       by_vars,
       set@none,
-      weights
+      weights,
+      n_method
     )
   })
   stack_scenarios(per_set, sets)
@@ -201,7 +216,8 @@ run_one_scenario <- function(
   scaling_factor,
   by_vars,
   none,
-  weights = NULL
+  weights = NULL,
+  n_method = "unweighted"
 ) {
   if (length(by_vars) == 0) {
     return(scenario_shares(
@@ -225,7 +241,7 @@ run_one_scenario <- function(
         tibble::tibble(
           group_var = var,
           group_level = as.character(level),
-          n = nrow(subgroup)
+          n = subgroup_n(nrow(subgroup), weights[in_group], n_method)
         ),
         scenario_shares(
           subgroup,
@@ -302,6 +318,23 @@ warn_inconsistent_product_definitions <- function(sets) {
     ))
   })
   invisible()
+}
+
+# The size of a subgroup of `n` respondents with `weights` (NULL means every
+# weight is 1), by `n_method`: respondents, the sum of the weights, or Kish's
+# effective sample size sum(w)^2 / sum(w^2).
+#' @keywords internal
+subgroup_n <- function(n, weights, n_method) {
+  if (n_method == "unweighted") {
+    return(n)
+  }
+  weights <- weights %||% rep(1, n)
+  total <- sum(weights)
+  if (n_method == "weighted") {
+    return(total)
+  }
+  # A subgroup weighted to zero has no effective respondents (not 0 / 0).
+  if (total == 0) 0 else total^2 / sum(weights^2)
 }
 
 # A grouping column's values, with haven_labelled columns converted to factors

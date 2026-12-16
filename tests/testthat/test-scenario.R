@@ -611,3 +611,39 @@ test_that("run_scenario warns once about subgroups weighted to zero", {
     out$group_level != first & out$competitive_set == "set_1"
   ]))
 })
+
+# n_method ----------------------------------------------------------------
+
+test_that("run_scenario n_method controls the n column", {
+  cjt <- sample_conjoint()
+  cjt$w <- seq(0.5, 2, length.out = nrow(cjt))
+  cs <- weighted_market(cjt)
+  regions <- sort(unique(cjt$region))
+  w_by_region <- split(cjt$w, factor(cjt$region, levels = regions))
+
+  unweighted <- run_scenario(cjt, cs, wt = w, .by = region)
+  weighted <- run_scenario(cjt, cs, wt = w, n_method = "weighted", .by = region)
+  kish <- run_scenario(cjt, cs, wt = w, n_method = "kish", .by = region)
+
+  expect_equal(unweighted$n, unname(lengths(w_by_region)))
+  expect_equal(weighted$n, unname(purrr::map_dbl(w_by_region, sum)))
+  expect_equal(
+    kish$n,
+    unname(purrr::map_dbl(w_by_region, \(w) sum(w)^2 / sum(w^2)))
+  )
+  # Unequal weights shrink the effective sample size below the head count.
+  expect_true(all(kish$n < unweighted$n))
+  # n_method changes only n, never the shares.
+  expect_equal(
+    weighted[names(weighted) != "n"],
+    unweighted[names(unweighted) != "n"]
+  )
+})
+
+test_that("run_scenario rejects an unknown n_method", {
+  cjt <- sample_conjoint()
+  expect_snapshot(
+    error = TRUE,
+    run_scenario(cjt, weighted_market(cjt), n_method = "effective")
+  )
+})

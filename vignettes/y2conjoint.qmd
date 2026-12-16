@@ -272,7 +272,6 @@ launch_market <- competitive_set(
 )
 
 launch_market
-
 shares <- run_scenario(cjt, launch_market)
 shares
 ```
@@ -490,7 +489,6 @@ sens |>
 
 Read this as a to-do list for the design: the changes at the extremes are where
 price, battery, or storage decisions matter most for this phone's share.
-```
 
 ## Willingness to pay
 
