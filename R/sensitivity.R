@@ -28,6 +28,10 @@
 #'   names to functions.
 #' @param scaling_factor A numeric multiplier applied to all utilities before the
 #'   softmax. Passed through to [run_scenario()]. Defaults to `1`.
+#' @param wt <[`data-masking`][rlang::args_data_masking]> Optional bare
+#'   column name of `x` holding respondent weights, used to weight every
+#'   preference share.
+#'   Passed through to [run_scenario()]. Defaults to `NULL` (unweighted).
 #'
 #' @return A tibble with one row per modification and the columns:
 #'   `feature` (collection name), `level` (the level added, removed, or
@@ -46,17 +50,25 @@
 #'
 #' # Treat Brand as multiple-select.
 #' sensitivity_analysis(cjt, flagship, multiple_select = "Brand")
+#'
+#' # Weighted preference shares.
+#' cjt$weight <- dplyr::if_else(cjt$gender == "Female", 1.2, 0.8)
+#' sensitivity_analysis(cjt, flagship, wt = weight)
 #' @export
 sensitivity_analysis <- function(
   x,
   product,
   multiple_select = character(),
   combine_fn = pmax,
-  scaling_factor = 1
+  scaling_factor = 1,
+  wt = NULL
 ) {
   collections <- get_collections(x)
   collection_names <- purrr::map_chr(collections, \(cl) cl@name)
   check_multiple_select(multiple_select, collection_names)
+  # Evaluate and validate the weights once, then inject the resulting vector
+  # into every run_scenario() call (NULL injects as unweighted).
+  weights <- eval_wt(x, rlang::enquo(wt))
 
   product_name <- product_display_name(product)
   # run_scenario() now returns one row per competitive set with a leading
@@ -71,7 +83,8 @@ sensitivity_analysis <- function(
     x,
     competitive_set(product),
     combine_fn = combine_fn,
-    scaling_factor = scaling_factor
+    scaling_factor = scaling_factor,
+    wt = !!weights
   )[[product_col]]
 
   # Build one row per single-level modification, carrying the modified selection
@@ -92,7 +105,8 @@ sensitivity_analysis <- function(
         x,
         competitive_set(set_selection(product, feature, new_levels)),
         combine_fn = combine_fn,
-        scaling_factor = scaling_factor
+        scaling_factor = scaling_factor,
+        wt = !!weights
       )[[product_col]]
     }
   )

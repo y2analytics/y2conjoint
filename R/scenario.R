@@ -76,6 +76,22 @@ compute_product_utility <- function(x, product, combine_fn = pmax) {
 #' @param scaling_factor A numeric multiplier applied to all utilities before the
 #'   softmax. Values above 1 sharpen the choice probabilities toward the highest
 #'   utility; values below 1 flatten them. Defaults to `1`.
+#' @param wt <[`data-masking`][rlang::args_data_masking]> Optional bare
+#'   column name of `x` holding respondent weights. When supplied, each
+#'   respondent's choice probabilities are weighted by it in the average,
+#'   giving weighted preference shares. Weights must be numeric, non-missing, non-negative, and
+#'   not all zero. A `.by` subgroup whose weights are all zero gets `NA`
+#'   shares, with a warning. Defaults to `NULL` (every respondent counts
+#'   equally).
+#' @param n_method How to compute the `n` column returned with `.by`:
+#'   * `"unweighted"` (the default): the number of respondents in the
+#'     subgroup.
+#'   * `"weighted"`: the sum of the subgroup's weights.
+#'   * `"kish"`: Kish's effective sample size, `sum(w)^2 / sum(w^2)`, which
+#'     shrinks as the weights become more unequal.
+#'
+#'   Without `wt` every respondent has a weight of 1, so all three agree. Has
+#'   no effect without `.by`, since there is then no `n` column.
 #' @param .by Optional <[`tidy-select`][dplyr::dplyr_tidy_select]> columns to
 #'   compute shares within. Each selected column is treated *marginally*: the
 #'   sample is split by that column's values and shares are computed within each
@@ -88,8 +104,9 @@ compute_product_utility <- function(x, product, combine_fn = pmax) {
 #'   option to buy no product. A product not present in a given set's row is `NA` there.
 #'   When `.by` is supplied, each set instead contributes one row per grouping
 #'   variable and value, carrying `group_var` (the grouping column),
-#'   `group_level` (its value, as a string), and `n` (respondents in the
-#'   subgroup) alongside `competitive_set` and the `share_*` columns.
+#'   `group_level` (its value, as a string), and `n` (the subgroup's size, as
+#'   chosen by `n_method`) alongside `competitive_set` and the `share_*`
+#'   columns.
 #' @examples
 #' cjt <- conjoint_df(example_utilities, example_crosswalk)
 #' market <- competitive_set(
@@ -104,6 +121,13 @@ compute_product_utility <- function(x, product, combine_fn = pmax) {
 #'
 #' # Shares within each region, then within each gender, stacked.
 #' run_scenario(cjt, market, .by = c(region, gender))
+#'
+#' # Weighted shares, using a column of respondent weights.
+#' cjt$weight <- dplyr::if_else(cjt$gender == "Female", 1.2, 0.8)
+#' run_scenario(cjt, market, wt = weight)
+#'
+#' # Weighted subgroup shares, with n as the effective sample size.
+#' run_scenario(cjt, market, wt = weight, n_method = "kish", .by = region)
 #'
 #' # Exclude NONE so the products are forced to compete only with each other.
 #' forced_choice <- competitive_set(
@@ -126,17 +150,22 @@ run_scenario <- function(
   competitive_set,
   combine_fn = pmax,
   scaling_factor = 1,
+  wt = NULL,
+  n_method = c("unweighted", "weighted", "kish"),
   .by = NULL
 ) {
+  n_method <- rlang::arg_match(n_method)
   sets <- normalize_competitive_sets(competitive_set)
   warn_inconsistent_product_definitions(sets)
   purrr::walk(sets, function(set) {
     check_products_columns(x, set@products)
   })
   check_combine_fn(combine_fn, x)
+  weights <- eval_wt(x, rlang::enquo(wt))
   # From here the inputs are validated, so the rest is pure computation.
 
   by_vars <- names(tidyselect::eval_select(rlang::enquo(.by), x))
+  warn_zero_weight_subgroups(x, by_vars, weights)
 
   # Score each set on its own, then stitch the per-set results together. Each
   # set's own `none` property decides whether NONE competes in that set.
@@ -147,7 +176,9 @@ run_scenario <- function(
       combine_fn,
       scaling_factor,
       by_vars,
-      set@none
+      set@none,
+      weights,
+      n_method
     )
   })
   stack_scenarios(per_set, sets)
@@ -176,6 +207,7 @@ normalize_competitive_sets <- function(x, call = rlang::caller_env()) {
 
 # Score one competitive set. Without grouping this is a one-row tibble of shares;
 # with grouping it carries group_var/group_level/n columns per subgroup.
+# `weights` is one weight per row of `x`, or NULL when unweighted.
 #' @keywords internal
 run_one_scenario <- function(
   x,
@@ -183,34 +215,42 @@ run_one_scenario <- function(
   combine_fn,
   scaling_factor,
   by_vars,
-  none
+  none,
+  weights = NULL,
+  n_method = "unweighted"
 ) {
   if (length(by_vars) == 0) {
-    return(scenario_shares(x, products, combine_fn, scaling_factor, none))
+    return(scenario_shares(
+      x,
+      products,
+      combine_fn,
+      scaling_factor,
+      none,
+      weights
+    ))
   }
 
   # Treat each grouping column marginally: split the sample by its values,
   # score every subgroup, and stack the per-column results.
   rows <- purrr::map(by_vars, function(var) {
-    values <- x[[var]]
-
-    if (inherits(values, "haven_labelled")) {
-      values <- haven::as_factor(values)
-    }
+    values <- subgroup_values(x, var)
     purrr::map(subgroup_levels(values), function(level) {
-      in_group <- if (is.na(level)) {
-        is.na(values)
-      } else {
-        !is.na(values) & values == level
-      }
+      in_group <- in_subgroup(values, level)
       subgroup <- dplyr::filter(x, in_group)
       dplyr::bind_cols(
         tibble::tibble(
           group_var = var,
           group_level = as.character(level),
-          n = nrow(subgroup)
+          n = subgroup_n(nrow(subgroup), weights[in_group], n_method)
         ),
-        scenario_shares(subgroup, products, combine_fn, scaling_factor, none)
+        scenario_shares(
+          subgroup,
+          products,
+          combine_fn,
+          scaling_factor,
+          none,
+          weights[in_group]
+        )
       )
     })
   })
@@ -280,6 +320,80 @@ warn_inconsistent_product_definitions <- function(sets) {
   invisible()
 }
 
+# The size of a subgroup of `n` respondents with `weights` (NULL means every
+# weight is 1), by `n_method`: respondents, the sum of the weights, or Kish's
+# effective sample size sum(w)^2 / sum(w^2).
+#' @keywords internal
+subgroup_n <- function(n, weights, n_method) {
+  if (n_method == "unweighted") {
+    return(n)
+  }
+  weights <- weights %||% rep(1, n)
+  total <- sum(weights)
+  if (n_method == "weighted") {
+    return(total)
+  }
+  # A subgroup weighted to zero has no effective respondents (not 0 / 0).
+  if (total == 0) 0 else total^2 / sum(weights^2)
+}
+
+# A grouping column's values, with haven_labelled columns converted to factors
+# so subgroups are reported by their value labels.
+#' @keywords internal
+subgroup_values <- function(x, var) {
+  values <- x[[var]]
+  if (inherits(values, "haven_labelled")) {
+    values <- haven::as_factor(values)
+  }
+  values
+}
+
+# Which rows belong to the subgroup `level` of `values` (NA is its own
+# subgroup).
+#' @keywords internal
+in_subgroup <- function(values, level) {
+  if (is.na(level)) {
+    is.na(values)
+  } else {
+    !is.na(values) & values == level
+  }
+}
+
+# Warn once about every `.by` subgroup whose weights are all zero: its shares
+# cannot be computed and come back NA.
+#' @keywords internal
+warn_zero_weight_subgroups <- function(
+  x,
+  by_vars,
+  weights,
+  call = rlang::caller_env()
+) {
+  if (is.null(weights) || length(by_vars) == 0) {
+    return(invisible())
+  }
+  empty <- purrr::list_c(purrr::map(by_vars, function(var) {
+    values <- subgroup_values(x, var)
+    levels <- subgroup_levels(values)
+    is_empty <- purrr::map_lgl(levels, function(level) {
+      sum(weights[in_subgroup(values, level)]) == 0
+    })
+    if (!any(is_empty)) {
+      return(character())
+    }
+    paste0(var, " = ", as.character(levels[is_empty]))
+  }))
+  if (length(empty) > 0) {
+    cli::cli_warn(
+      c(
+        "!" = "{.arg wt} is zero for every respondent in {length(empty)} subgroup{?s}: {.val {empty}}.",
+        "i" = "{cli::qty(empty)}{?Its/Their} shares are {.code NA}."
+      ),
+      call = call
+    )
+  }
+  invisible()
+}
+
 # The distinct values of a grouping column, in the order subgroups should be
 # reported. Factors (including converted labelled columns) keep their level
 # order and drop unused levels; other types are sorted. A missing value, when
@@ -298,9 +412,17 @@ subgroup_levels <- function(values) {
 
 # Score one (sub)sample: one utility column per product plus, when requested,
 # NONE, softmax to per-respondent choice probabilities, then average to mean
-# shares.
+# shares. `weights` is one weight per row of `x`, or NULL for an unweighted
+# mean.
 #' @keywords internal
-scenario_shares <- function(x, products, combine_fn, scaling_factor, none) {
+scenario_shares <- function(
+  x,
+  products,
+  combine_fn,
+  scaling_factor,
+  none,
+  weights = NULL
+) {
   # One utility column per product (rows = respondents).
   product_utilities <- purrr::map(
     products,
@@ -315,17 +437,97 @@ scenario_shares <- function(x, products, combine_fn, scaling_factor, none) {
   }
 
   # Convert utilities to per-respondent choice probabilities, then average
-  # across respondents to get each option's mean share.
-  shares <- mean_shares(do.call(cbind, product_utilities))
+  # across respondents (weighted, when `weights` is given) to get each option's
+  # mean share.
+  shares <- mean_shares(do.call(cbind, product_utilities), weights)
 
   format_shares(shares)
 }
 
 # Mean choice probability of each column (option) of a respondents-by-options
-# utility matrix.
+# utility matrix. With `weights` (one per respondent) it is a weighted mean.
 #' @keywords internal
-mean_shares <- function(utilities) {
-  colMeans(softmax_rows(utilities))
+mean_shares <- function(utilities, weights = NULL) {
+  probs <- softmax_rows(utilities)
+  if (is.null(weights)) {
+    return(colMeans(probs))
+  }
+  total <- sum(weights)
+  if (total == 0) {
+    # No weight to average over (e.g. a `.by` subgroup weighted to zero).
+    return(stats::setNames(rep(NA_real_, ncol(probs)), colnames(probs)))
+  }
+  # `probs * weights` scales row i by weights[i].
+  colSums(probs * weights) / total
+}
+
+# Evaluate the `wt` argument (a quosure) with data masking against `x`,
+# returning one validated weight per row, or NULL when no weights are requested.
+#' @keywords internal
+eval_wt <- function(x, wt, call = rlang::caller_env()) {
+  if (rlang::quo_is_null(wt)) {
+    return(NULL)
+  }
+  label <- rlang::as_label(wt)
+  values <- rlang::try_fetch(
+    rlang::eval_tidy(wt, data = x),
+    error = function(cnd) {
+      cli::cli_abort(
+        "{.arg wt} column {.val {label}} not found in conjoint_df",
+        parent = cnd,
+        call = call
+      )
+    }
+  )
+  if (is.null(values)) {
+    return(NULL)
+  }
+  check_weights(values, label, nrow(x), call)
+  as.numeric(values)
+}
+
+# Weights must be numeric, one per respondent, finite, non-missing,
+# non-negative, and not all zero.
+#' @keywords internal
+check_weights <- function(values, label, n, call = rlang::caller_env()) {
+  if (!is.numeric(values)) {
+    cli::cli_abort(
+      c(
+        "x" = "{.arg wt} must be numeric.",
+        "i" = "{.code {label}} is {.obj_type_friendly {values}}."
+      ),
+      call = call
+    )
+  }
+  if (length(values) != n) {
+    cli::cli_abort(
+      c(
+        "x" = "{.arg wt} must have one value per respondent ({n}).",
+        "i" = "{.code {label}} has length {length(values)}."
+      ),
+      call = call
+    )
+  }
+  values <- as.numeric(values)
+  problem <- if (anyNA(values)) {
+    "has {sum(is.na(values))} missing value{?s}"
+  } else if (!all(is.finite(values))) {
+    "has non-finite values"
+  } else if (any(values < 0)) {
+    "has negative values"
+  } else if (sum(values) == 0) {
+    "is zero for every respondent"
+  }
+  if (!is.null(problem)) {
+    cli::cli_abort(
+      c(
+        "x" = "{.arg wt} must hold non-missing, non-negative weights that are not all zero.",
+        "!" = paste0("{.code {label}} ", problem, ".")
+      ),
+      call = call
+    )
+  }
+  invisible()
 }
 
 # Softmax: convert a matrix of utilities into row-wise choice probabilities via

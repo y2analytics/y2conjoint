@@ -12,7 +12,8 @@ wtp(
   price_values = NULL,
   match = c("extrapolate", "closest", "closest_without_going_over"),
   combine_fn = pmax,
-  scaling_factor = 1
+  scaling_factor = 1,
+  wt = NULL
 )
 }
 \arguments{
@@ -42,6 +43,11 @@ names to functions.}
 
 \item{scaling_factor}{A numeric multiplier applied to all utilities before the
 softmax. Passed through to \code{\link[=run_scenario]{run_scenario()}}. Defaults to \code{1}.}
+
+\item{wt}{<\code{\link[rlang:args_data_masking]{data-masking}}> Optional bare
+column name of \code{x} holding respondent weights, used to weight every
+preference share.
+Passed through to \code{\link[=run_scenario]{run_scenario()}}. Defaults to \code{NULL} (unweighted).}
 }
 \value{
 A tibble with one row per change and the columns:
@@ -100,7 +106,8 @@ A change that cannot be matched gets \code{NA} and a warning.
 
 Shares are averaged over respondents, so the match is noisy when there are
 few of them. \code{x} must have at least 10 respondents (rows), and a warning is
-given for fewer than 30.
+given for fewer than 30. These limits count respondents, not their weights,
+even when \code{wt} is supplied.
 }
 
 \examples{
@@ -115,4 +122,8 @@ wtp(cjt, flagship)
 
 # Treat Brand as multiple-select and match to the nearest price level.
 wtp(cjt, flagship, multiple_select = "Brand", match = "closest")
+
+# Match weighted preference shares.
+cjt$weight <- dplyr::if_else(cjt$gender == "Female", 1.2, 0.8)
+wtp(cjt, flagship, wt = weight)
 }
