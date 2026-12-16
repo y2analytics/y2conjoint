@@ -315,3 +315,44 @@ test_that("wtp_between rejects an alternative that is not a product", {
 
   expect_snapshot(error = TRUE, wtp_between(cjt, pr, "30 hours"))
 })
+
+test_that("wtp weights the shares it matches", {
+  cjt <- sample_conjoint()
+  cjt$w <- rep(1:3, length.out = nrow(cjt))
+  pr <- product(cjt, flagship_levels, name = "Flagship")
+
+  weighted <- suppressMessages(wtp(cjt, pr, wt = w))
+  duplicated <- dplyr::slice(cjt, rep(seq_len(nrow(cjt)), cjt$w))
+  expect_equal(weighted, suppressMessages(wtp(duplicated, pr)))
+  expect_equal(
+    unique(weighted$reference_share),
+    run_scenario(cjt, competitive_set(pr), wt = w)$share_Flagship
+  )
+})
+
+test_that("wtp with wt = NULL matches the unweighted result", {
+  cjt <- sample_conjoint()
+  pr <- product(cjt, flagship_levels, name = "Flagship")
+  expect_identical(
+    suppressMessages(wtp(cjt, pr, wt = NULL)),
+    suppressMessages(wtp(cjt, pr))
+  )
+})
+
+test_that("wtp_between weights the shares it matches", {
+  cjt <- sample_conjoint()
+  cjt$w <- rep(1:3, length.out = nrow(cjt))
+  pr <- product(cjt, flagship_levels)
+  silver <- product(cjt, c("Northwind", "$299", "20 hours", "256 GB", "Silver"))
+
+  between <- suppressMessages(wtp_between(cjt, pr, silver, wt = w))
+  single <- suppressMessages(wtp(cjt, pr, wt = w))
+  expect_equal(between$wtp, single$wtp[single$level == "Silver"])
+})
+
+test_that("wtp rejects invalid weights", {
+  cjt <- sample_conjoint()
+  cjt$w <- c(-1, rep(1, nrow(cjt) - 1))
+  pr <- product(cjt, flagship_levels)
+  expect_snapshot(error = TRUE, wtp(cjt, pr, wt = w))
+})

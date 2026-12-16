@@ -101,3 +101,12 @@
       x `alternative` must be a <product>.
       i You supplied a string.
 
+# wtp rejects invalid weights
+
+    Code
+      wtp(cjt, pr, wt = w)
+    Condition
+      Error in `wtp()`:
+      x `wt` must hold non-missing, non-negative weights that are not all zero.
+      ! `w` has negative values.
+

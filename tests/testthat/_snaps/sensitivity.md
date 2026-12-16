@@ -8,3 +8,12 @@
       ! Unknown: Brnd.
       i Available collections: Brand, Price, Battery, Storage, and Color.
 
+# sensitivity_analysis rejects invalid weights
+
+    Code
+      sensitivity_analysis(cjt, pr, wt = w)
+    Condition
+      Error in `sensitivity_analysis()`:
+      x `wt` must hold non-missing, non-negative weights that are not all zero.
+      ! `w` has 1 missing value.
+

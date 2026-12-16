@@ -514,3 +514,100 @@ test_that("run_scenario stays silent when distinctly-named products differ acros
   )
   expect_no_warning(run_scenario(cjt, list(launch, refresh)))
 })
+
+# Weights -----------------------------------------------------------------
+
+weighted_market <- function(cjt) {
+  competitive_set(
+    product(
+      cjt,
+      c("Northwind", "$199", "20 hours", "256 GB", "Black"),
+      name = "A"
+    ),
+    product(cjt, c("Cascade", "$299", "10 hours", "128 GB", "Blue"), name = "B")
+  )
+}
+
+test_that("run_scenario with wt = NULL matches the unweighted result", {
+  cjt <- sample_conjoint()
+  cs <- weighted_market(cjt)
+  expect_identical(run_scenario(cjt, cs, wt = NULL), run_scenario(cjt, cs))
+})
+
+test_that("weighted run_scenario matches a hand-computed weighted softmax", {
+  cjt <- sample_conjoint()
+  cjt$w <- seq(0.5, 2, length.out = nrow(cjt))
+  cs <- competitive_set(
+    product(
+      cjt,
+      c("Northwind", "$199", "20 hours", "256 GB", "Black"),
+      name = "A"
+    )
+  )
+  util_a <- cjt$Northwind +
+    cjt[["$199"]] +
+    cjt[["20 hours"]] +
+    cjt[["256 GB"]] +
+    cjt[["Black"]]
+  p_a <- 1 / (1 + exp(cjt$NONE - util_a))
+  expected <- round(stats::weighted.mean(p_a, cjt$w), 3)
+
+  out <- run_scenario(cjt, cs, wt = w)
+  expect_equal(out$share_A, expected)
+  expect_false(isTRUE(all.equal(out$share_A, run_scenario(cjt, cs)$share_A)))
+})
+
+test_that("run_scenario weights every competitive set in a list", {
+  cjt <- sample_conjoint()
+  cjt$w <- rep(1:3, length.out = nrow(cjt))
+  cs <- weighted_market(cjt)
+  refresh <- competitive_set(
+    product(
+      cjt,
+      c("Meridian", "$399", "30 hours", "512 GB", "Black"),
+      name = "C"
+    ),
+    name = "Refresh"
+  )
+  out <- run_scenario(cjt, list(cs, refresh), wt = w)
+  expect_equal(out$share_C[2], run_scenario(cjt, refresh, wt = w)$share_C)
+})
+
+test_that("run_scenario rejects invalid weights", {
+  cjt <- sample_conjoint()
+  cs <- weighted_market(cjt)
+  cjt$w_chr <- "1"
+  cjt$w_na <- c(NA, rep(1, nrow(cjt) - 1))
+  cjt$w_neg <- c(-1, rep(1, nrow(cjt) - 1))
+  cjt$w_zero <- 0
+  expect_snapshot(error = TRUE, run_scenario(cjt, cs, wt = w_chr))
+  expect_snapshot(error = TRUE, run_scenario(cjt, cs, wt = w_na))
+  expect_snapshot(error = TRUE, run_scenario(cjt, cs, wt = w_neg))
+  expect_snapshot(error = TRUE, run_scenario(cjt, cs, wt = w_zero))
+  expect_snapshot(error = TRUE, run_scenario(cjt, cs, wt = 1))
+  expect_snapshot(error = TRUE, run_scenario(cjt, cs, wt = not_a_column))
+})
+
+test_that("run_scenario warns once about subgroups weighted to zero", {
+  cjt <- sample_conjoint()
+  first <- sort(unique(cjt$region))[1]
+  cjt$w <- dplyr::if_else(cjt$region == first, 0, 1)
+  cs <- weighted_market(cjt)
+  refresh <- competitive_set(
+    product(
+      cjt,
+      c("Meridian", "$399", "30 hours", "512 GB", "Black"),
+      name = "C"
+    ),
+    name = "Refresh"
+  )
+
+  expect_snapshot(
+    out <- run_scenario(cjt, list(cs, refresh), wt = w, .by = c(region, gender))
+  )
+  zero <- out[out$group_level == first, ]
+  expect_true(all(is.na(zero$share_A[1]), is.na(zero$share_NONE)))
+  expect_false(anyNA(out$share_A[
+    out$group_level != first & out$competitive_set == "set_1"
+  ]))
+})

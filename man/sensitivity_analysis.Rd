@@ -9,7 +9,8 @@ sensitivity_analysis(
   product,
   multiple_select = character(),
   combine_fn = pmax,
-  scaling_factor = 1
+  scaling_factor = 1,
+  wt = NULL
 )
 }
 \arguments{
@@ -28,6 +29,11 @@ names to functions.}
 
 \item{scaling_factor}{A numeric multiplier applied to all utilities before the
 softmax. Passed through to \code{\link[=run_scenario]{run_scenario()}}. Defaults to \code{1}.}
+
+\item{wt}{<\code{\link[rlang:args_data_masking]{data-masking}}> Optional bare
+column name of \code{x} holding respondent weights, used to weight every
+preference share.
+Passed through to \code{\link[=run_scenario]{run_scenario()}}. Defaults to \code{NULL} (unweighted).}
 }
 \value{
 A tibble with one row per modification and the columns:
@@ -69,4 +75,8 @@ sensitivity_analysis(cjt, flagship)
 
 # Treat Brand as multiple-select.
 sensitivity_analysis(cjt, flagship, multiple_select = "Brand")
+
+# Weighted preference shares.
+cjt$weight <- dplyr::if_else(cjt$gender == "Female", 1.2, 0.8)
+sensitivity_analysis(cjt, flagship, wt = weight)
 }

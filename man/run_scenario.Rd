@@ -9,6 +9,7 @@ run_scenario(
   competitive_set,
   combine_fn = pmax,
   scaling_factor = 1,
+  wt = NULL,
   .by = NULL
 )
 }
@@ -31,6 +32,14 @@ collection absent from the list falls back to \code{\link[=pmax]{pmax()}}.}
 softmax. Values above 1 sharpen the choice probabilities toward the highest
 utility; values below 1 flatten them. Defaults to \code{1}.}
 
+\item{wt}{<\code{\link[rlang:args_data_masking]{data-masking}}> Optional bare
+column name of \code{x} holding respondent weights. When supplied, each
+respondent's choice probabilities are weighted by it in the average,
+giving weighted preference shares. Weights must be numeric, non-missing, non-negative, and
+not all zero. A \code{.by} subgroup whose weights are all zero gets \code{NA}
+shares, with a warning. Defaults to \code{NULL} (every respondent counts
+equally).}
+
 \item{.by}{Optional <\code{\link[dplyr:dplyr_tidy_select]{tidy-select}}> columns to
 compute shares within. Each selected column is treated \emph{marginally}: the
 sample is split by that column's values and shares are computed within each
@@ -45,7 +54,8 @@ option to buy no product. A product not present in a given set's row is \code{NA
 When \code{.by} is supplied, each set instead contributes one row per grouping
 variable and value, carrying \code{group_var} (the grouping column),
 \code{group_level} (its value, as a string), and \code{n} (respondents in the
-subgroup) alongside \code{competitive_set} and the \verb{share_*} columns.
+subgroup) alongside \code{competitive_set} and the \verb{share_*} columns. \code{n} is
+always the unweighted number of respondents, even when \code{wt} is supplied.
 }
 \description{
 Applies a logit (softmax) choice model: each respondent's utility for every
@@ -71,6 +81,10 @@ run_scenario(cjt, market, scaling_factor = 2)
 
 # Shares within each region, then within each gender, stacked.
 run_scenario(cjt, market, .by = c(region, gender))
+
+# Weighted shares, using a column of respondent weights.
+cjt$weight <- dplyr::if_else(cjt$gender == "Female", 1.2, 0.8)
+run_scenario(cjt, market, wt = weight)
 
 # Exclude NONE so the products are forced to compete only with each other.
 forced_choice <- competitive_set(

@@ -39,7 +39,8 @@
 #' @section Sample size:
 #' Shares are averaged over respondents, so the match is noisy when there are
 #' few of them. `x` must have at least 10 respondents (rows), and a warning is
-#' given for fewer than 30.
+#' given for fewer than 30. These limits count respondents, not their weights,
+#' even when `wt` is supplied.
 #'
 #' @inheritParams sensitivity_analysis
 #' @param product The reference [product] (A). It must select exactly one level
@@ -73,6 +74,10 @@
 #'
 #' # Treat Brand as multiple-select and match to the nearest price level.
 #' wtp(cjt, flagship, multiple_select = "Brand", match = "closest")
+#'
+#' # Match weighted preference shares.
+#' cjt$weight <- dplyr::if_else(cjt$gender == "Female", 1.2, 0.8)
+#' wtp(cjt, flagship, wt = weight)
 #' @export
 wtp <- function(
   x,
@@ -82,13 +87,15 @@ wtp <- function(
   price_values = NULL,
   match = c("extrapolate", "closest", "closest_without_going_over"),
   combine_fn = pmax,
-  scaling_factor = 1
+  scaling_factor = 1,
+  wt = NULL
 ) {
   match <- rlang::arg_match(match)
   collections <- get_collections(x)
   collection_names <- purrr::map_chr(collections, \(cl) cl@name)
   check_multiple_select(multiple_select, collection_names)
   check_wtp_inputs(x, product, price, combine_fn)
+  weights <- eval_wt(x, rlang::enquo(wt))
 
   grid <- modification_grid(
     product,
@@ -115,7 +122,8 @@ wtp <- function(
     price,
     match,
     combine_fn,
-    scaling_factor
+    scaling_factor,
+    weights
   )
   result <- dplyr::bind_cols(
     grid[c("feature", "level", "comparison")],
@@ -183,11 +191,13 @@ wtp_between <- function(
   price_values = NULL,
   match = c("extrapolate", "closest", "closest_without_going_over"),
   combine_fn = pmax,
-  scaling_factor = 1
+  scaling_factor = 1,
+  wt = NULL
 ) {
   match <- rlang::arg_match(match)
   check_wtp_inputs(x, product, price, combine_fn)
   check_alternative(x, product, alternative, price)
+  weights <- eval_wt(x, rlang::enquo(wt))
 
   prices <- resolve_prices(x, price, price_values)
   matches <- match_alternatives(
@@ -198,7 +208,8 @@ wtp_between <- function(
     price,
     match,
     combine_fn,
-    scaling_factor
+    scaling_factor,
+    weights
   )
   result <- dplyr::bind_cols(
     tibble::tibble(
@@ -212,6 +223,7 @@ wtp_between <- function(
 }
 
 # One row per alternative: the price at which its mean share equals A's.
+# `weights` (one per respondent, or NULL) weights those mean shares.
 #' @keywords internal
 match_alternatives <- function(
   x,
@@ -221,7 +233,8 @@ match_alternatives <- function(
   price,
   match,
   combine_fn,
-  scaling_factor
+  scaling_factor,
+  weights = NULL
 ) {
   reference_price <- unname(prices[product@selections[[price]]])
   price_utility <- do.call(cbind, purrr::map(names(prices), \(lv) x[[lv]])) *
@@ -240,7 +253,7 @@ match_alternatives <- function(
     fixed <- fixed_utility(prod)
     function(p) {
       u <- fixed + interpolate_utility(price_utility, prices, p)
-      mean_shares(matrix(c(u, none_utility), ncol = 2))[[1]]
+      mean_shares(matrix(c(u, none_utility), ncol = 2), weights)[[1]]
     }
   }
 

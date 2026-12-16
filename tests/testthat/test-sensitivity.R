@@ -126,3 +126,30 @@ test_that("absence levels are recorded as replaced swaps, never paired", {
     "added_in"
   )
 })
+
+test_that("sensitivity_analysis weights the baseline and every modification", {
+  cjt <- sample_conjoint()
+  cjt$w <- rep(1:3, length.out = nrow(cjt))
+  pr <- product(
+    cjt,
+    c("Northwind", "$299", "20 hours", "256 GB", "Black"),
+    name = "Flagship"
+  )
+
+  weighted <- sensitivity_analysis(cjt, pr, wt = w)
+  duplicated <- dplyr::slice(cjt, rep(seq_len(nrow(cjt)), cjt$w))
+  expect_equal(weighted, sensitivity_analysis(duplicated, pr))
+  expect_equal(
+    unique(weighted$baseline),
+    run_scenario(cjt, competitive_set(pr), wt = w)$share_Flagship
+  )
+  expect_false(isTRUE(all.equal(weighted, sensitivity_analysis(cjt, pr))))
+})
+
+
+test_that("sensitivity_analysis rejects invalid weights", {
+  cjt <- sample_conjoint()
+  cjt$w <- c(NA, rep(1, nrow(cjt) - 1))
+  pr <- product(cjt, c("Northwind", "$299", "20 hours", "256 GB", "Black"))
+  expect_snapshot(error = TRUE, sensitivity_analysis(cjt, pr, wt = w))
+})
